@@ -66,7 +66,7 @@
       <textarea
         id="body"
         bind:value={requestBody}
-        placeholder='{"key": "value"}'
+        placeholder={'{"key": "value"}'}
         rows="6"
       ></textarea>
     </section>

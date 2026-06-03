@@ -21,7 +21,18 @@ A native macOS API client built with Wails + Go + Svelte.
 
 ## Development Workflow
 
-### 1. Frontend development (in devcontainer)
+### 1. Build & run (on macOS host, no Node.js required)
+
+```bash
+# Build frontend with Docker + run the native app
+make dev
+
+# Or step by step:
+make frontend-docker   # Build frontend via Docker
+make dev               # Run the app
+```
+
+### 2. Frontend development (in devcontainer)
 
 ```bash
 # Install dependencies
@@ -31,23 +42,13 @@ make frontend-install
 make frontend-dev
 ```
 
-### 2. Run the app (on macOS host)
-
-```bash
-# Build frontend first (in devcontainer or with Node available)
-make frontend-build
-
-# Run the native app
-make dev
-```
-
 ### 3. Build for production
 
 ```bash
 make build
 ```
 
-The binary will be at `build/bin/api-client`.
+The app bundle will be at `build/bin/api-client.app`.
 
 ## Project Structure
 

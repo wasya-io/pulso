@@ -1,13 +1,16 @@
-.PHONY: dev build clean frontend-install frontend-build
+.PHONY: dev build clean frontend-install frontend-build frontend-dev frontend-docker
 
-# Run the full app (requires frontend to be built first)
-# Run this on the host (macOS) after building frontend in devcontainer
-dev:
-	export PATH="$$PATH:$$(go env GOPATH)/bin" && wails dev
+# Build frontend via Docker then run the app (no local Node required)
+dev: frontend-docker
+	export PATH="$$PATH:$$(go env GOPATH)/bin" && wails dev -s -skipbindings
 
 # Build production binary
-build:
-	export PATH="$$PATH:$$(go env GOPATH)/bin" && wails build
+build: frontend-docker
+	export PATH="$$PATH:$$(go env GOPATH)/bin" && wails build -s -skipbindings
+
+# Build frontend using Docker (no local Node.js required)
+frontend-docker:
+	./scripts/build-frontend.sh
 
 # --- Run these inside devcontainer ---
 
