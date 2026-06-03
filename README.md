@@ -1,69 +1,71 @@
 # API Client
 
-A native macOS API client built with Wails + Go + Svelte.
+Wails + Go + Svelte で構築する macOS ネイティブ API クライアント。
 
-## Architecture
+## アーキテクチャ
 
-- **Backend (Go)**: HTTP request engine, collection management, authentication
-- **Frontend (Svelte)**: UI built with Svelte + Vite
-- **Runtime (Wails)**: Native macOS window with WebKit rendering
+- **バックエンド (Go)**: HTTP リクエストエンジン、コレクション管理、認証処理
+- **フロントエンド (Svelte)**: Svelte + Vite による UI
+- **ランタイム (Wails)**: WebKit 描画による macOS ネイティブウィンドウ
 
-## Prerequisites
+## 前提条件
 
-### Host (macOS)
+### ホスト (macOS)
 
-- Go 1.21+
+- Go 1.21 以上
+- Docker
 - Wails CLI: `go install github.com/wailsapp/wails/v2/cmd/wails@latest`
 
-### DevContainer (for frontend development)
+### DevContainer（フロントエンド開発用）
 
-- Node.js 22 (provided by the devcontainer image)
+- Node.js 22（devcontainer イメージに含まれる）
 
-## Development Workflow
+## 開発ワークフロー
 
-### 1. Build & run (on macOS host, no Node.js required)
+### 1. ビルド＆実行（macOS ホスト上、Node.js 不要）
 
 ```bash
-# Build frontend with Docker + run the native app
+# Docker でフロントエンドをビルドしてアプリを起動
 make dev
 
-# Or step by step:
-make frontend-docker   # Build frontend via Docker
-make dev               # Run the app
+# ステップごとに実行する場合:
+make frontend-docker   # Docker でフロントエンドをビルド
+make dev               # アプリを起動
 ```
 
-### 2. Frontend development (in devcontainer)
+### 2. フロントエンド開発（devcontainer 内）
 
 ```bash
-# Install dependencies
+# 依存パッケージのインストール
 make frontend-install
 
-# Start dev server (accessible at http://localhost:5173)
+# 開発サーバーを起動（http://localhost:5173 でアクセス可能）
 make frontend-dev
 ```
 
-### 3. Build for production
+### 3. プロダクションビルド
 
 ```bash
 make build
 ```
 
-The app bundle will be at `build/bin/api-client.app`.
+アプリバンドルは `build/bin/api-client.app` に出力されます。
 
-## Project Structure
+## プロジェクト構成
 
 ```
 .
-├── app.go              # Go backend logic (HTTP client engine)
-├── main.go             # Wails app entry point
-├── frontend/           # Svelte frontend
+├── app.go              # Go バックエンドロジック（HTTP クライアントエンジン）
+├── main.go             # Wails アプリのエントリーポイント
+├── frontend/           # Svelte フロントエンド
 │   ├── src/
-│   │   ├── App.svelte  # Main UI component
-│   │   ├── main.js     # Entry point
-│   │   └── style.css   # Global styles
+│   │   ├── App.svelte  # メイン UI コンポーネント
+│   │   ├── main.js     # エントリーポイント
+│   │   └── style.css   # グローバルスタイル
 │   └── package.json
-├── build/              # Build configuration & assets
-├── .devcontainer/      # DevContainer config for frontend dev
-├── Makefile            # Development commands
-└── wails.json          # Wails project config
+├── build/              # ビルド設定・アセット
+├── .devcontainer/      # フロントエンド開発用 DevContainer 設定
+├── .kiro/steering/     # ステアリングファイル（プロジェクト規約）
+├── Makefile            # 開発コマンド
+└── wails.json          # Wails プロジェクト設定
 ```
