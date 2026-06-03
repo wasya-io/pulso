@@ -1,0 +1,14 @@
+# Build artifacts
+build/bin
+/api-client
+
+# Frontend
+node_modules
+frontend/dist
+frontend/wailsjs/go/main/App.d.ts
+
+# IDE
+.idea/
+*.swp
+*.swo
+.DS_Store
