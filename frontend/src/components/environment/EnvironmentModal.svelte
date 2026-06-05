@@ -17,15 +17,16 @@
   let name = '';
   let variables = [];
   let showDeleteConfirm = false;
+  let errorMessage = ''; // エラーメッセージ
 
   // environment が変更されたら入力フィールドを更新
   $: if (environment) {
-    name = environment.name || environment.Name || '';
-    variables = (environment.variables || environment.Variables || []).map(v => ({
-      key: v.key || v.Key || '',
-      value: v.value || v.Value || '',
+    name = environment.name || '';
+    variables = (environment.variables || []).map(v => ({
+      key: v.key || '',
+      value: v.value || '',
       enabled: true,
-      isSecret: v.isSecret || v.IsSecret || false
+      isSecret: v.isSecret || false
     }));
   } else {
     name = '';
@@ -40,12 +41,12 @@
 
   function handleSubmit() {
     if (!name.trim()) {
-      alert('環境名を入力してください');
+      // フォームバリデーションで対応
       return;
     }
 
+    errorMessage = ''; // エラーメッセージをクリア
     onSubmit(name.trim(), variables);
-    resetForm();
   }
 
   function handleCancel() {
@@ -72,11 +73,24 @@
   function resetForm() {
     name = '';
     variables = [];
+    errorMessage = '';
   }
+
+  // 外部からエラーを設定できるようにする
+  export function setError(message) {
+    errorMessage = message;
+  }
+
 </script>
 
 <Modal {isOpen} title={isEditMode ? 'Edit Environment' : 'New Environment'} onClose={handleCancel}>
   <form on:submit|preventDefault={handleSubmit}>
+    {#if errorMessage}
+      <div class="error-message">
+        {errorMessage}
+      </div>
+    {/if}
+    
     <div class="form-group">
       <label for="environment-name">Environment Name</label>
       <Input
@@ -84,6 +98,7 @@
         bind:value={name}
         placeholder="Enter environment name"
         type="text"
+        required
       />
     </div>
 
@@ -128,6 +143,16 @@
 />
 
 <style>
+  .error-message {
+    padding: 0.75rem;
+    margin-bottom: 1rem;
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid #ef4444;
+    border-radius: 4px;
+    color: #ef4444;
+    font-size: 0.875rem;
+  }
+
   .form-group {
     margin-bottom: 1rem;
   }

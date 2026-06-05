@@ -10,38 +10,40 @@
   export let onNewEnvironment = () => {};
   export let onEditEnvironment = () => {};
 
-  let environments = [];
-  let activeEnvironment = null;
-  let loading = false;
+  // Svelte の自動購読を使用
+  $: storeState = $environmentStore;
+  $: environments = storeState.environments || [];
+  $: activeEnvironment = storeState.activeEnvironment;
+  $: loading = storeState.loading;
 
-  // Store の購読
-  environmentStore.subscribe(state => {
-    environments = state.environments;
-    activeEnvironment = state.activeEnvironment;
-    loading = state.loading;
+  $: console.log('[EnvironmentSection] State updated:', { 
+    environmentsCount: environments.length, 
+    activeEnvironmentName: activeEnvironment?.name,
+    environments: environments
   });
 
   onMount(async () => {
+    console.log('[EnvironmentSection] onMount - loading environments');
     await environmentStore.loadEnvironments();
     await environmentStore.loadActiveEnvironment();
   });
 
-  function getEnvironmentOptions() {
-    const options = [{ label: 'No Environment', value: '' }];
-    return options.concat(
-      environments.map(env => ({
-        label: env.name || env.Name || 'Unnamed',
-        value: env.id || env.ID
-      }))
-    );
-  }
+  // リアクティブにドロップダウンオプションを生成
+  $: environmentOptions = [
+    { label: 'No Environment', value: '' },
+    ...environments.map(env => ({
+      label: env.name || 'Unnamed',
+      value: env.id || ''
+    }))
+  ];
 
-  function getCurrentEnvironmentId() {
-    if (!activeEnvironment) return '';
-    return activeEnvironment.id || activeEnvironment.ID || '';
-  }
+  // リアクティブに現在の環境IDを取得
+  $: currentEnvironmentId = activeEnvironment 
+    ? (activeEnvironment.id || '') 
+    : '';
 
   async function handleEnvironmentChange(environmentId) {
+    console.log('[EnvironmentSection] handleEnvironmentChange:', environmentId);
     if (environmentId === '') {
       // No Environment selected - could clear active environment
       return;
@@ -51,17 +53,18 @@
       await environmentStore.setActiveEnvironment(environmentId);
     } catch (error) {
       console.error('[EnvironmentSection] Failed to set active environment:', error);
-      alert('環境の切り替えに失敗しました: ' + error.message);
     }
   }
 
   function handleNewEnvironment() {
+    console.log('[EnvironmentSection] handleNewEnvironment');
     onNewEnvironment();
   }
 
   function handleEditEnvironment() {
+    console.log('[EnvironmentSection] handleEditEnvironment');
     if (!activeEnvironment) {
-      alert('編集する環境を選択してください');
+      // 環境が選択されていない場合は何もしない
       return;
     }
     onEditEnvironment(activeEnvironment);
@@ -79,8 +82,8 @@
     {:else}
       <div class="environment-selector">
         <Dropdown
-          options={getEnvironmentOptions()}
-          value={getCurrentEnvironmentId()}
+          options={environmentOptions}
+          value={currentEnvironmentId}
           onChange={handleEnvironmentChange}
           placeholder="Select environment"
         />

@@ -2,11 +2,12 @@
   export let isOpen = false;
   export let title = '';
   export let onClose = () => {};
+  export let size = 'medium'; // 'small', 'medium', 'large'
 </script>
 
 {#if isOpen}
   <div class="modal-overlay" on:click={onClose} on:keydown={(e) => e.key === 'Escape' && onClose()} role="button" tabindex="-1">
-    <div class="modal-content" on:click|stopPropagation on:keydown|stopPropagation role="dialog" aria-modal="true">
+    <div class="modal-content" class:small={size === 'small'} class:medium={size === 'medium'} class:large={size === 'large'} on:click|stopPropagation on:keydown|stopPropagation role="dialog" aria-modal="true">
       <div class="modal-header">
         <h2>{title}</h2>
         <button class="close-btn" on:click={onClose}>&times;</button>
@@ -37,10 +38,22 @@
     border: 1px solid #3a3a3a;
     border-radius: 8px;
     width: 90%;
-    max-width: 500px;
     max-height: 90vh;
-    overflow: auto;
+    display: flex;
+    flex-direction: column;
     box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+  }
+
+  .modal-content.small {
+    max-width: 400px;
+  }
+
+  .modal-content.medium {
+    max-width: 600px;
+  }
+
+  .modal-content.large {
+    max-width: 900px;
   }
 
   .modal-header {
@@ -49,6 +62,7 @@
     align-items: center;
     padding: 16px 24px;
     border-bottom: 1px solid #3a3a3a;
+    flex-shrink: 0;
   }
 
   .modal-header h2 {
@@ -74,23 +88,26 @@
 
   .modal-body {
     padding: 24px;
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
   }
 
   /* スクロールバーのスタイル */
-  .modal-content::-webkit-scrollbar {
+  .modal-body::-webkit-scrollbar {
     width: 8px;
   }
 
-  .modal-content::-webkit-scrollbar-track {
+  .modal-body::-webkit-scrollbar-track {
     background: #1e1e1e;
   }
 
-  .modal-content::-webkit-scrollbar-thumb {
+  .modal-body::-webkit-scrollbar-thumb {
     background: #3a3a3a;
     border-radius: 4px;
   }
 
-  .modal-content::-webkit-scrollbar-thumb:hover {
+  .modal-body::-webkit-scrollbar-thumb:hover {
     background: #4a4a4a;
   }
 </style>

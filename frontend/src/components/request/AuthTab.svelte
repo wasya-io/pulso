@@ -6,6 +6,7 @@
   import Input from '../common/Input.svelte';
 
   export let auth = { type: 'none', token: '', username: '', password: '' };
+  export let loading = false;
   export let onChange = (auth) => {};
 
   const authTypes = [
@@ -48,6 +49,7 @@
       <label for="auth-type">Type</label>
       <Dropdown
         id="auth-type"
+        disabled={loading}
         options={authTypes}
         value={auth.type || 'none'}
         onChange={handleTypeChange}
@@ -62,6 +64,7 @@
           type="password"
           placeholder="Enter bearer token"
           value={auth.token || ''}
+          disabled={loading}
           on:input={handleTokenChange}
         />
       </div>
@@ -73,6 +76,7 @@
           type="text"
           placeholder="Enter username"
           value={auth.username || ''}
+          disabled={loading}
           on:input={handleUsernameChange}
         />
       </div>
@@ -83,6 +87,7 @@
           type="password"
           placeholder="Enter password"
           value={auth.password || ''}
+          disabled={loading}
           on:input={handlePasswordChange}
         />
       </div>

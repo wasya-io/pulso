@@ -4,11 +4,15 @@
   import CollectionSidebar from './components/collections/CollectionSidebar.svelte'
   import EnvironmentSection from './components/environment/EnvironmentSection.svelte'
   import EnvironmentModal from './components/environment/EnvironmentModal.svelte'
+  import HistorySection from './components/history/HistorySection.svelte'
+  import HistoryModal from './components/history/HistoryModal.svelte'
+  import HistoryDetailModal from './components/history/HistoryDetailModal.svelte'
   import RequestEditor from './components/request/RequestEditor.svelte'
   import ResponseViewer from './components/response/ResponseViewer.svelte'
   import SaveRequestModal from './components/request/SaveRequestModal.svelte'
   import { collectionStore } from './services/stores/collectionStore.js'
   import { environmentStore } from './services/stores/environmentStore.js'
+  import { historyStore } from './services/stores/historyStore.js'
 
   let method = 'GET'
   let url = 'https://httpbin.org/get'
@@ -23,8 +27,13 @@
   let selectedNode = null
   let showSaveModal = false
   let showEnvironmentModal = false
+  let showHistoryModal = false
+  let showHistoryDetailModal = false
+  let selectedHistoryId = null
+  let environmentModalRef = null // EnvironmentModal への参照
   let currentEnvironment = null
   let collections = []
+  let sidebarTab = 'collections' // 'collections' | 'history'
 
   // Store の購読
   collectionStore.subscribe(state => {
@@ -98,7 +107,6 @@
         const resp = result.response
         response = {
           statusCode: resp.statusCode,
-          status: `${resp.statusCode}`,
           body: resp.bodyString || '',
           headers: JSON.stringify(resp.headers, null, 2),
           duration: resp.durationMs
@@ -116,6 +124,8 @@
       response = { error: err.toString() }
     } finally {
       loading = false
+      // リクエスト送信後に履歴を再読み込み（最近の5件のみ）
+      await historyStore.loadRecentHistory()
     }
   }
 
@@ -194,7 +204,7 @@
       console.log('[handleSaveSubmit] Result:', result)
 
       if (result.error) {
-        alert('リクエストの保存に失敗しました: ' + (result.error.message || result.error.Message))
+        console.error('[handleSaveSubmit] Failed to save request:', result.error)
       } else {
         showSaveModal = false
         // コレクションを再読み込み
@@ -202,7 +212,6 @@
       }
     } catch (err) {
       console.error('[handleSaveSubmit] Error:', err)
-      alert('リクエストの保存中にエラーが発生しました: ' + err.toString())
     }
   }
 
@@ -217,39 +226,50 @@
   }
 
   async function handleEnvironmentSubmit(name, variables) {
-    console.log('[handleEnvironmentSubmit]', { name, variables })
+    console.log('[handleEnvironmentSubmit] Called:', { name, variablesCount: variables.length, variables })
     
     try {
       // Variables を API 用の形式に変換
       const formattedVariables = variables.map(v => ({
-        Key: v.key,
-        Value: v.value,
-        IsSecret: v.isSecret || false,
-        Scope: 'environment'
+        key: v.key,
+        value: v.value,
+        isSecret: v.isSecret || false,
+        scope: 'environment'
       }))
+
+      console.log('[handleEnvironmentSubmit] Formatted variables:', formattedVariables)
 
       if (currentEnvironment) {
         // 更新
         const input = {
-          EnvironmentID: currentEnvironment.id || currentEnvironment.ID,
-          Name: name,
-          Variables: formattedVariables
+          environmentId: currentEnvironment.id,
+          name: name,
+          variables: formattedVariables
         }
-        await environmentStore.updateEnvironment(input)
+        console.log('[handleEnvironmentSubmit] Updating environment:', input)
+        const result = await environmentStore.updateEnvironment(input)
+        console.log('[handleEnvironmentSubmit] Update result:', result)
       } else {
         // 新規作成
         const input = {
-          Name: name,
-          Variables: formattedVariables
+          name: name,
+          variables: formattedVariables
         }
-        await environmentStore.createEnvironment(input)
+        console.log('[handleEnvironmentSubmit] Creating environment:', input)
+        const result = await environmentStore.createEnvironment(input)
+        console.log('[handleEnvironmentSubmit] Create result:', result)
       }
 
       showEnvironmentModal = false
       currentEnvironment = null
+      console.log('[handleEnvironmentSubmit] Modal closed - success')
     } catch (err) {
       console.error('[handleEnvironmentSubmit] Error:', err)
-      alert('環境の保存中にエラーが発生しました: ' + err.toString())
+      // エラー時はダイアログを閉じない
+      // エラーメッセージを EnvironmentModal に表示
+      if (environmentModalRef && environmentModalRef.setError) {
+        environmentModalRef.setError(err.message || 'An error occurred')
+      }
     }
   }
 
@@ -257,14 +277,56 @@
     if (!currentEnvironment) return
 
     try {
-      const environmentId = currentEnvironment.id || currentEnvironment.ID
+      const environmentId = currentEnvironment.id
       await environmentStore.deleteEnvironment(environmentId)
       showEnvironmentModal = false
       currentEnvironment = null
     } catch (err) {
       console.error('[handleEnvironmentDelete] Error:', err)
-      alert('環境の削除中にエラーが発生しました: ' + err.toString())
     }
+  }
+
+  function handleViewAllHistory() {
+    console.log('[handleViewAllHistory] Opening history modal')
+    showHistoryModal = true
+  }
+
+  function handleSelectHistoryEntry(entry) {
+    console.log('[handleSelectHistoryEntry] Entry selected:', entry)
+    selectedHistoryId = entry.id
+    showHistoryDetailModal = true
+  }
+
+  async function handleRerunRequest(historyEntry) {
+    console.log('[handleRerunRequest] Re-running request from history:', historyEntry)
+    
+    // 履歴詳細モーダルを閉じる
+    showHistoryDetailModal = false
+    
+    // リクエスト情報を UI にセット
+    if (historyEntry.request) {
+      method = historyEntry.request.method || 'GET'
+      url = historyEntry.request.url || ''
+      
+      // Headers を KeyValue 形式に変換
+      headers = (historyEntry.request.headers || []).map(h => ({
+        key: h.key,
+        value: h.value,
+        enabled: true
+      }))
+      
+      // Body があれば設定
+      requestBody = historyEntry.request.body || ''
+      
+      // QueryParams はURLに含まれているのでここでは設定しない
+      queryParams = []
+      
+      // Auth はデフォルト（履歴に含まれていない）
+      auth = { type: 'none', token: '', username: '', password: '' }
+    }
+    
+    // リクエストを即座に実行
+    await sendRequest()
   }
 
   function getStatusClass(code) {
@@ -289,8 +351,55 @@
       onNewEnvironment={handleNewEnvironment}
       onEditEnvironment={handleEditEnvironment}
     />
-    <CollectionSidebar onSelectNode={handleSelectNode} />
+    
+    <!-- タブナビゲーション -->
+    <div class="sidebar-tabs">
+      <button
+        class="sidebar-tab"
+        class:active={sidebarTab === 'collections'}
+        on:click={() => sidebarTab = 'collections'}
+      >
+        Collections
+      </button>
+      <button
+        class="sidebar-tab"
+        class:active={sidebarTab === 'history'}
+        on:click={() => sidebarTab = 'history'}
+      >
+        History
+      </button>
+    </div>
+    
+    <!-- タブコンテンツ -->
+    <div class="sidebar-tab-content">
+      {#if sidebarTab === 'collections'}
+        <CollectionSidebar onSelectNode={handleSelectNode} />
+      {:else if sidebarTab === 'history'}
+        <HistorySection 
+          onViewAllHistory={handleViewAllHistory}
+          onSelectEntry={handleSelectHistoryEntry}
+        />
+      {/if}
+    </div>
   </div>
+
+  <!-- 一時的なデバッグパネル -->
+  {#if true}
+    <div style="position: fixed; bottom: 10px; right: 10px; background: rgba(0, 0, 0, 0.9); color: #0f0; padding: 12px; font-family: 'Courier New', monospace; font-size: 11px; max-width: 450px; max-height: 300px; overflow: auto; z-index: 99999; border: 2px solid #0f0; border-radius: 4px; box-shadow: 0 4px 8px rgba(0,0,0,0.5);">
+      <div style="color: #ff0; font-weight: bold; margin-bottom: 8px; border-bottom: 1px solid #0f0; padding-bottom: 4px;">🐛 Debug Panel</div>
+      <div style="font-size: 10px; color: #888; margin-bottom: 8px;">Press 'Cmd+D' to toggle (not implemented)</div>
+      <div><strong>Response:</strong> {response ? 'Present' : 'None'}</div>
+      <div><strong>Loading:</strong> {loading}</div>
+      <div><strong>Method:</strong> {method}</div>
+      <div><strong>URL:</strong> {url}</div>
+      {#if response}
+        <div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid #333;">
+          <strong>Status:</strong> {response.statusCode || 'N/A'}<br/>
+          <strong>Body Length:</strong> {response.body?.length || 0}
+        </div>
+      {/if}
+    </div>
+  {/if}
 
   <main class="main-content">
     <header class="app-header">
@@ -328,6 +437,7 @@
 />
 
 <EnvironmentModal
+  bind:this={environmentModalRef}
   isOpen={showEnvironmentModal}
   onClose={() => {
     showEnvironmentModal = false
@@ -336,6 +446,22 @@
   onSubmit={handleEnvironmentSubmit}
   onDelete={currentEnvironment ? handleEnvironmentDelete : null}
   environment={currentEnvironment}
+/>
+
+<HistoryModal
+  isOpen={showHistoryModal}
+  onClose={() => showHistoryModal = false}
+  onSelectEntry={handleSelectHistoryEntry}
+/>
+
+<HistoryDetailModal
+  isOpen={showHistoryDetailModal}
+  onClose={() => {
+    showHistoryDetailModal = false
+    selectedHistoryId = null
+  }}
+  onRerun={handleRerunRequest}
+  historyId={selectedHistoryId}
 />
 
 <style>
@@ -353,6 +479,43 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+  }
+
+  .sidebar-tabs {
+    display: flex;
+    border-bottom: 1px solid #3a3a3a;
+    background: #2a2a2a;
+    flex-shrink: 0;
+  }
+
+  .sidebar-tab {
+    flex: 1;
+    padding: 0.75rem 1rem;
+    border: none;
+    background: none;
+    color: #999;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+  }
+
+  .sidebar-tab:hover {
+    color: #e0e0e0;
+    background: #2d2d2d;
+  }
+
+  .sidebar-tab.active {
+    color: #6366f1;
+    border-bottom-color: #6366f1;
+    background: #252525;
+  }
+
+  .sidebar-tab-content {
+    flex: 1;
+    overflow-y: auto;
+    min-height: 0;
   }
 
   .main-content {

@@ -12,12 +12,28 @@ import * as environmentHandler from '../../wailsjs/go/presentation/EnvironmentHa
 async function handleError(fn) {
   try {
     const result = await fn();
-    if (result?.Error) {
-      throw new Error(result.Error.Message || result.Error.message || 'Unknown error');
+    console.log('[environment API] Result:', result);
+    
+    // エラーチェック（大文字・小文字両方対応）
+    if (result?.error || result?.Error) {
+      const error = result.error || result.Error;
+      const errorMessage = error.message || error.Message || 'Unknown error';
+      console.error('[environment API] Error in result:', error);
+      
+      // エラーメッセージを日本語化
+      let translatedMessage = errorMessage;
+      if (errorMessage.includes('already exists')) {
+        translatedMessage = 'この環境名は既に使用されています';
+      } else if (errorMessage.includes('not found')) {
+        translatedMessage = '環境が見つかりません';
+      }
+      
+      throw new Error(translatedMessage);
     }
+    
     return result;
   } catch (error) {
-    console.error('API Error:', error);
+    console.error('[environment API] Exception:', error);
     throw error;
   }
 }

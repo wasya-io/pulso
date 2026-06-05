@@ -30,15 +30,18 @@ function createEnvironmentStore() {
      * 環境一覧を読み込む
      */
     async loadEnvironments() {
+      console.log('[environmentStore] loadEnvironments called');
       update(state => ({ ...state, loading: true, error: null }));
       try {
         const result = await environmentAPI.listEnvironments();
+        console.log('[environmentStore] loadEnvironments result:', result);
         update(state => ({
           ...state,
-          environments: result.Environments || [],
+          environments: result.environments || [],
           loading: false,
         }));
       } catch (error) {
+        console.error('[environmentStore] loadEnvironments error:', error);
         update(state => ({
           ...state,
           loading: false,
@@ -56,7 +59,7 @@ function createEnvironmentStore() {
         const result = await environmentAPI.getActiveEnvironment();
         update(state => ({
           ...state,
-          activeEnvironment: result.Environment,
+          activeEnvironment: result.environment,
           loading: false,
         }));
       } catch (error) {
@@ -78,7 +81,7 @@ function createEnvironmentStore() {
         const result = await environmentAPI.getEnvironment(environmentID);
         update(state => ({
           ...state,
-          currentEnvironment: result.Environment,
+          currentEnvironment: result.environment,
           loading: false,
         }));
       } catch (error) {
@@ -95,16 +98,24 @@ function createEnvironmentStore() {
      * @param {object} input - 環境作成の入力
      */
     async createEnvironment(input) {
+      console.log('[environmentStore] createEnvironment called:', input);
       update(state => ({ ...state, loading: true, error: null }));
       try {
         const result = await environmentAPI.createEnvironment(input);
+        console.log('[environmentStore] createEnvironment API result:', result);
+        
+        // 環境一覧を再読み込み
+        await this.loadEnvironments();
+        
         update(state => ({
           ...state,
-          environments: [...state.environments, { id: result.Environment.ID, name: result.Environment.Name }],
           loading: false,
         }));
-        return result.Environment;
+        console.log('[environmentStore] createEnvironment completed');
+        
+        return result.environment;
       } catch (error) {
+        console.error('[environmentStore] createEnvironment error:', error);
         update(state => ({
           ...state,
           loading: false,
@@ -122,10 +133,17 @@ function createEnvironmentStore() {
       update(state => ({ ...state, loading: true, error: null }));
       try {
         await environmentAPI.updateEnvironment(input);
+        
+        // 環境一覧を再読み込み
         await this.loadEnvironments();
-        if (input.environmentId === state.currentEnvironment?.ID) {
-          await this.loadEnvironment(input.environmentId);
-        }
+        
+        // アクティブ環境を再読み込み（更新された環境がアクティブな場合に反映）
+        await this.loadActiveEnvironment();
+        
+        update(state => ({
+          ...state,
+          loading: false,
+        }));
       } catch (error) {
         update(state => ({
           ...state,
@@ -189,10 +207,10 @@ function createEnvironmentStore() {
         const result = await environmentAPI.listVariablesForScope(input);
         update(state => ({
           ...state,
-          variables: result.Variables || [],
+          variables: result.variables || [],
           loading: false,
         }));
-        return result.Variables || [];
+        return result.variables || [];
       } catch (error) {
         update(state => ({
           ...state,

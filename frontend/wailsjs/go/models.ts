@@ -1120,6 +1120,22 @@ export namespace model {
 
 export namespace presentation {
 	
+	export class LogInput {
+	    level: string;
+	    message: string;
+	    data?: Record<string, any>;
+	
+	    static createFrom(source: any = {}) {
+	        return new LogInput(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.level = source["level"];
+	        this.message = source["message"];
+	        this.data = source["data"];
+	    }
+	}
 	export class RunCollectionInput {
 	    nodes: model.Node[];
 	    resolveCtx: service.ResolveContext;

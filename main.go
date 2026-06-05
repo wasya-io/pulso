@@ -25,12 +25,16 @@ func main() {
 		},
 		BackgroundColour: &options.RGBA{R: 27, G: 38, B: 54, A: 1},
 		OnStartup:        app.startup,
+		Debug: options.Debug{
+			OpenInspectorOnStartup: true,
+		},
 		Bind: []interface{}{
 			app.CollectionHandler,
 			app.RequestHandler,
 			app.EnvironmentHandler,
 			app.HistoryHandler,
 			app.RunnerHandler,
+			app.LoggerHandler,
 		},
 	})
 

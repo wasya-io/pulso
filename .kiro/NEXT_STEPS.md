@@ -1,229 +1,227 @@
 # Next Steps: フロントエンド UI 実装
 
 **最終更新**: 2026-06-05  
-**前回のコミット**: `8f2400d` - Spec 作成と JSON タグ統一完了
+**現在の進捗**: Phase 3 完了（17/30 タスク完了、57%）
 
 ---
 
 ## 📊 現在の状況
 
-### ✅ 完了済み
+### ✅ 完了済み（Phase 1-3）
 
-1. **Spec ドキュメント作成**
-   - `.kiro/specs/frontend-ui-complete/design.md` - アーキテクチャと設計
-   - `.kiro/specs/frontend-ui-complete/requirements.md` - 要件定義
-   - `.kiro/specs/frontend-ui-complete/tasks.md` - 30タスクの実装計画
+1. **Phase 1: コレクション管理** - Task 1-5 ✅
+2. **Phase 2: リクエストエディタの拡張** - Task 6-12 ✅
+3. **Phase 3: 環境変数管理** - Task 13-17 ✅
+   - **✅ 2026-06-05 セッションで完全動作確認済み**
+   - チェックボックス動作修正
+   - API スキーマ準拠に統一
+   - エラーメッセージ UI 表示
+   - ドロップダウン外側クリック対応
 
-2. **API Schema ドキュメント**
-   - `.kiro/API_SCHEMA.md` - Wails API の完全な型定義ドキュメント
-   - フィールド名の命名規則を明記（camelCase 統一）
+### 🎯 次に実装すべき内容（Phase 4: 履歴表示）
 
-3. **バックエンド改善**
-   - `service` 名前空間の構造体に JSON タグを追加
-   - すべて camelCase に統一（ベストプラクティス準拠）
-   - Wails バインディング再生成済み
-
-4. **コレクション管理 UI**（Phase 1 完了 ✅）
-   - コレクション一覧表示、作成、削除
-   - フォルダ作成（ルート + サブフォルダ）
-   - カスタム確認ダイアログ（Wails WebView 対応）
-
-5. **リクエストエディタの拡張**（Phase 2 完了 ✅）
-   - KeyValueEditor 汎用コンポーネント
-   - Headers/Query/Auth タブ
-   - タブ形式の RequestEditor
-   - リクエストの保存機能
-   - レスポンスの Tests タブ
-
-6. **環境変数管理**（Phase 3 完了 ✅）
-   - EnvironmentSection をサイドバーに追加
-   - EnvironmentModal で環境を作成・編集
-   - 環境の作成・編集・削除機能
-   - アクティブ環境の切り替え機能
-   - Secret 変数のマスク表示
-
-### 📈 進捗状況
-
-- **完了**: 17/30 タスク（57%）
-- **次のフェーズ**: Phase 4 - 履歴表示
+**Task 18-21** を実装する
 
 ---
 
-## 🎯 Phase 2 完了: リクエストエディタの拡張（完了 ✅）
+## 🚀 Phase 4 実装ガイド
 
-**実装済み内容**:
+### Task 18: HistorySection をサイドバーに追加
 
-### Task 6: KeyValueEditor 汎用コンポーネント ✅
-- `frontend/src/components/common/KeyValueEditor.svelte` を作成
-- Headers, Query Params, Environment Variables で共通化
-- 行の追加・削除、Enabled/Secret のトグル
-- ダークモードデザイン統一
+**目的**: 最近の履歴（5件程度）をサイドバーに表示し、[View All History] ボタンで全履歴モーダルを開く
 
-### Task 7-9: 各タブの実装 ✅
-- **Task 7**: HeadersTab.svelte - KeyValueEditor を使用
-- **Task 8**: QueryTab.svelte - KeyValueEditor を使用
-- **Task 9**: AuthTab.svelte - 認証方式の選択（None/Bearer/Basic）
+**参考実装**: `frontend/src/components/environment/EnvironmentSection.svelte`
 
-### Task 10: タブ形式の RequestEditor ✅
-- `frontend/src/components/request/RequestEditor.svelte` を作成
-- タブコンポーネント（Body/Headers/Query/Auth）
-- バッジ表示（設定数を表示）
-- 既存の App.svelte をリファクタリング
+**実装ステップ**:
+1. `frontend/src/components/history/HistorySection.svelte` を作成
+2. `frontend/src/services/stores/historyStore.js` を確認・実装
+3. Svelte の `$historyStore` で自動購読
+4. リアクティブステートメントで履歴一覧を生成
+5. `App.svelte` のサイドバーに追加
 
-### Task 11: リクエストの保存機能 ✅
-- SaveRequestModal.svelte を作成
-- コレクション・フォルダ選択ドロップダウン
-- 保存後にコレクションを自動再読み込み
-- Dropdown コンポーネントをダークモード対応
+**重要**: 
+- `.kiro/API_SCHEMA.md` で履歴関連の型定義を必ず確認
+- フィールド名は camelCase（例: `result.entries` ではなく `result.Entries` ではないか確認）
 
-### Task 12: レスポンスの Tests タブ ✅
-- ResponseViewer.svelte を作成
-- Tests タブを追加（testResult がある場合のみ表示）
-- テスト結果のサマリー表示
-- 各テストの詳細表示（Pass/Fail/Skip）
+**チェックポイント**:
+- [ ] Go の構造体にすべて JSON タグが付いているか？
+- [ ] JSON タグは camelCase か？
+- [ ] フロントエンドは API_SCHEMA.md と一致しているか？
+- [ ] 大文字・小文字の両対応コードが混入していないか？
 
 ---
 
-## 🎯 Phase 3: 環境変数管理（次に実装）
+### 2. Svelte のリアクティビティパターン
 
-### Task 13: EnvironmentSection をサイドバーに追加
+#### Store の正しい使い方
 
-**実装内容**:
-- `frontend/src/components/environment/EnvironmentSection.svelte` を新規作成
-- サイドバーに環境変数セクションを追加
-- 環境一覧の表示
-- アクティブ環境の切り替え
-- 「+ New」ボタンで環境作成モーダルを開く
+```javascript
+// ✅ 推奨：自動購読（$store）
+$: storeState = $environmentStore;
+$: environments = storeState.environments || [];
 
-**ファイル**:
-- `frontend/src/components/environment/EnvironmentSection.svelte` - 新規作成
-- `frontend/src/App.svelte` - サイドバーに EnvironmentSection を追加
+// ❌ 非推奨：手動購読（更新が反映されないことがある）
+let environments = [];
+environmentStore.subscribe(state => {
+  environments = state.environments;
+});
+```
 
----
+#### リアクティブステートメント
 
-## 🎯 次に実装すべきこと
+```javascript
+// ✅ 関数呼び出しではなく、リアクティブステートメント
+$: dropdownOptions = [
+  { label: 'No Environment', value: '' },
+  ...environments.map(env => ({ label: env.name, value: env.id }))
+];
 
-### Phase 3: 環境変数管理（優先度: 高）
-
-**目標**: 環境変数の作成・編集・切り替えを可能にする
-
-#### Task 13: EnvironmentSection をサイドバーに追加（最優先 ⭐️）
-
-**このタスクから開始してください**
-
-**実装内容**:
-- `frontend/src/components/common/KeyValueEditor.svelte` を新規作成
-- Headers, Query Params, Environment Variables で共通化する汎用コンポーネント
-
-**Props**:
-```typescript
-interface Props {
-  items: Array<{
-    key: string
-    value: string
-    enabled: boolean
-    isSecret?: boolean
-  }>
-  showEnabled: boolean      // Enabled チェックボックスを表示するか
-  showSecret: boolean       // Secret チェックボックスを表示するか
-  onChange: (items: Array) => void
+// ❌ 関数呼び出しは再計算されない
+function getOptions() {
+  return environments.map(env => ({ label: env.name, value: env.id }));
 }
 ```
 
-**機能**:
-- 行の追加・削除
-- Key/Value の編集
-- Enabled のトグル（オプション）
-- Secret のトグル（オプション）
-- Secret 値のマスク表示（`type="password"`）
+#### Svelte Store の state スコープ
 
-**参考実装**:
-- 既存の `CollectionSidebar.svelte` のスタイルと構造を参考にする
-- ダークモードのデザインに統一
+```javascript
+// ❌ update の外で state にアクセスできない
+async updateData(input) {
+  update(state => ({ ...state, loading: true }));
+  if (input.id === state.currentItem?.id) { // エラー！
+    // ...
+  }
+}
 
----
-
-#### Task 7-9: 各タブの実装
-
-**Task 6 完了後に実装**
-
-**Task 7: HeadersTab.svelte**
-- KeyValueEditor を使用
-- `showEnabled=true`, `showSecret=false`
-- リクエスト送信時に `Request.headers` に反映
-
-**Task 8: QueryTab.svelte**
-- KeyValueEditor を使用
-- `showEnabled=true`, `showSecret=false`
-- リクエスト送信時に `Request.queryParams` に反映
-
-**Task 9: AuthTab.svelte**
-- 認証方式の選択（None/Bearer Token/Basic Auth）
-- Bearer Token: トークン入力フィールド
-- Basic Auth: Username/Password 入力フィールド
-- リクエスト送信時に `Request.auth` に反映
+// ✅ state へのアクセスは update 内で
+async updateData(input) {
+  update(state => ({ ...state, loading: true }));
+  await apiCall(input);
+  update(state => {
+    if (input.id === state.currentItem?.id) {
+      // ここなら OK
+    }
+    return { ...state, loading: false };
+  });
+}
+```
 
 ---
 
-#### Task 10: タブ形式の RequestEditor
+### 3. データ更新後のキャッシュ管理
 
-**Task 7-9 完了後に実装**
+**問題パターン**: データを更新しても UI に反映されない
 
-**実装内容**:
-- 既存の `App.svelte` のリクエスト部分を `RequestEditor.svelte` に抽出
-- タブコンポーネントを実装（Body/Headers/Query/Auth）
-- 各タブのコンテンツを表示
-- タブの切り替え機能
+**原因**: 関連するキャッシュを再読み込みしていない
 
-**ファイル**:
-- `frontend/src/components/request/RequestEditor.svelte` - 新規作成
-- `frontend/src/App.svelte` - リファクタリング
+```javascript
+// ❌ 不十分
+async updateEnvironment(input) {
+  await environmentAPI.updateEnvironment(input);
+  await this.loadEnvironments(); // 一覧だけ更新
+  // → アクティブ環境の詳細は古いまま
+}
+
+// ✅ 完全
+async updateEnvironment(input) {
+  await environmentAPI.updateEnvironment(input);
+  await this.loadEnvironments();        // 一覧を更新
+  await this.loadActiveEnvironment();   // アクティブ環境も更新
+}
+```
+
+**チェックリスト**:
+- [ ] データ更新後、一覧を再読み込みしているか？
+- [ ] データ更新後、詳細を再読み込みしているか？
+- [ ] データ更新後、関連する派生データも更新されるか？
 
 ---
 
-#### Task 11-12: 保存機能とテスト結果表示
+### 4. Wails 固有の制約
 
-**Task 10 完了後に実装**
+#### ブラウザ API の制限
 
-**Task 11: リクエストの保存**
-- 「Save」ボタンを追加
-- リクエスト名の入力
-- 保存先フォルダの選択（ドロップダウン）
-- `CollectionHandler.SaveRequest()` を呼び出し
+```javascript
+// ❌ Wails では動作しない
+alert('エラーが発生しました');
+const confirmed = confirm('削除しますか？');
 
-**Task 12: レスポンスの Tests タブ**
-- レスポンスタブに Tests タブを追加
-- テスト結果を表示（成功/失敗、メッセージ）
+// ✅ カスタムダイアログを使用
+<ConfirmDialog
+  isOpen={showConfirm}
+  message="削除しますか？"
+  onConfirm={handleDelete}
+/>
+```
+
+**禁止 API**: `alert()`, `confirm()`, `prompt()`  
+**代替手段**: カスタムモーダルコンポーネント
+
+---
+
+### 5. チェックボックスの正しい実装
+
+```javascript
+// ✅ event.target.checked から値を取得
+function handleToggle(index, field, event) {
+  const newValue = event.target.checked;
+  handleChange(index, field, newValue);
+}
+```
+
+---
+
+## 🎯 Phase 4 実装ガイド（Task 18-21）
+
+### Task 18: HistorySection をサイドバーに追加
+
+**参考実装**: `EnvironmentSection.svelte`
+
+**実装のポイント**:
+1. Svelte の自動購読（`$historyStore`）を使用
+2. リアクティブステートメントで履歴一覧を生成
+3. 最近の履歴（5件）を表示
+4. [View All History] ボタンで HistoryModal を開く
+
+**注意事項**:
+- API レスポンスのフィールド名は `API_SCHEMA.md` を確認
+- 大文字・小文字の両対応は書かない
 
 ---
 
 ## 📚 重要なドキュメント
 
-### 必読ドキュメント
+1. **`.kiro/API_SCHEMA.md`** ⭐️⭐️⭐️ 最重要
+2. **`.kiro/steering/wails-gotchas.md`** - セクション 9: JSON タグの統一
+3. **`.kiro/specs/frontend-ui-complete/design.md`**
+4. **`.kiro/specs/frontend-ui-complete/tasks.md`**
 
-1. **`.kiro/API_SCHEMA.md`** ⭐️ 最重要
-   - Wails API の完全な型定義
-   - フィールド名の命名規則（camelCase）
-   - ベストプラクティスとコード例
+---
 
-2. **`.kiro/specs/frontend-ui-complete/design.md`**
-   - アーキテクチャと設計方針
-   - コンポーネント設計
-   - 実装フェーズ
+## 🔍 トラブルシューティング
 
-3. **`.kiro/specs/frontend-ui-complete/tasks.md`**
-   - 30タスクの詳細定義
-   - 依存関係グラフ（Wave ベース）
+### UI に反映されない場合
 
-4. **`.kiro/steering/wails-gotchas.md`**
-   - Wails 開発の落とし穴と解決策
-   - JSON タグの統一（セクション 9）
+**チェックリスト**:
+1. [ ] API レスポンスのフィールド名が正しいか？
+2. [ ] Store を `$store` 構文で自動購読しているか？
+3. [ ] リアクティブステートメント（`$:`）を使っているか？
+4. [ ] データ更新後、関連するキャッシュを再読み込みしているか？
+5. [ ] バックエンドのログでデータが正しく取得されているか？
 
-### 参考実装
+**デバッグ手順**:
+```bash
+# 1. バックエンドログを確認
+tail -f /tmp/api-client.log | grep "Handler"
 
-- `frontend/src/components/collections/CollectionSidebar.svelte` - サイドバーパターン
-- `frontend/src/components/common/ConfirmDialog.svelte` - カスタムダイアログ
-- `frontend/src/services/stores/collectionStore.js` - Store パターン
+# 2. フロントエンドにデバッグログを追加
+$: console.log('[Component] data changed:', data);
+
+# 3. ビルド・再起動
+cd frontend && docker run --rm -v "$(pwd):/app" -w /app node:22-alpine sh -c "npm run build"
+cd .. && ~/go/bin/wails build -skipbindings -s
+pkill -f "api-client.app" && ./build/bin/api-client.app/Contents/MacOS/api-client &
+```
 
 ---
 
@@ -233,120 +231,56 @@ interface Props {
 
 ```bash
 # 1. フロントエンドビルド（Docker コンテナ内）
-docker run --rm -v "$(pwd)/frontend:/app" -w /app node:22-alpine sh -c "npm run build"
+cd /Volumes/SSPS-US/workspaces/api-client/frontend
+docker run --rm -v "$(pwd):/app" -w /app node:22-alpine sh -c "npm run build"
 
 # 2. Wails ビルド
+cd /Volumes/SSPS-US/workspaces/api-client
 ~/go/bin/wails build -skipbindings -s
 
 # 3. アプリ起動
 /Volumes/SSPS-US/workspaces/api-client/build/bin/api-client.app/Contents/MacOS/api-client &
 ```
 
-### 注意事項
-
-- **バインディング再生成**: 構造体を変更した場合は `-skipbindings` を外す
-- **JSON タグ**: フロントエンドに公開する構造体には必ず JSON タグを付ける（camelCase）
-- **カスタムダイアログ**: `alert()` / `confirm()` は使用不可
-
 ---
 
-## 🎨 UI デザインガイドライン
+## 📝 コーディング規約
 
-### カラーパレット
-
-- **背景**: `#1e1e1e`, `#252525`, `#2a2a2a`
-- **アクセント**: `#6366f1` (Indigo)
-- **成功**: `#10b981` (Green)
-- **エラー**: `#ef4444` (Red)
-- **警告**: `#f59e0b` (Amber)
-
-### コンポーネントスタイル
-
-- ダークモードで統一
-- ボーダー: `#3a3a3a`
-- ホバー効果: 背景を少し明るく
-- アクティブ状態: 左ボーダー `3px solid #6366f1`
-
----
-
-## 🧪 テスト方針
-
-### 実装後の確認項目
-
-1. **機能動作**: 各機能が正常に動作するか
-2. **エラーハンドリング**: エラーケースで適切なメッセージが表示されるか
-3. **UI 一貫性**: 既存の UI デザインに従っているか
-4. **コード品質**: ESLint エラーがないか
-
-### デバッグ方法
-
-- バックエンド: `log.Printf` でログ出力
-- フロントエンド: UI に直接デバッグ情報を表示
-- 両側から同時に確認する
-
----
-
-## 📝 実装時のチェックリスト
-
-Phase 2 実装前に確認すること：
-
-- [ ] `.kiro/API_SCHEMA.md` を読んで型定義を理解した
-- [ ] `.kiro/specs/frontend-ui-complete/design.md` を読んで設計方針を理解した
-- [ ] 既存の `CollectionSidebar.svelte` のコードを確認した
-- [ ] `collectionStore.js` の Store パターンを理解した
-- [ ] Wails の制約（WebView、JSON タグ）を理解した
-
-Phase 2 実装後に確認すること：
-
-- [ ] Task 6-12 がすべて完了した
-- [ ] Headers, Query Params, Auth を設定してリクエストを送信できる
-- [ ] リクエストをコレクションに保存できる
-- [ ] テスト結果がレスポンスタブに表示される
-- [ ] コードに ESLint エラーがない
-- [ ] Git コミットを作成した
-
----
-
-## 🚀 次のセッションでの作業開始方法
-
-1. **このドキュメントを確認**: `.kiro/NEXT_STEPS.md`
-2. **Task 6 から開始**: `KeyValueEditor.svelte` の実装
-3. **参考ドキュメントを確認**: `.kiro/API_SCHEMA.md` と `design.md`
-4. **既存コードを参照**: `CollectionSidebar.svelte`, `collectionStore.js`
-5. **段階的に実装**: Task 6 → 7 → 8 → 9 → 10 → 11 → 12
-
----
-
-## 💡 ヒント
-
-### KeyValueEditor の実装ポイント
-
-1. **テーブル形式**: `<table>` または `<div>` でグリッドレイアウト
-2. **行の追加**: 最後に空行を表示、入力すると新しい空行が追加される
-3. **行の削除**: ❌ ボタンをホバー時に表示
-4. **Enabled チェックボックス**: `showEnabled` が `true` の場合のみ表示
-5. **Secret フィールド**: `type="password"` でマスク表示
-
-### Store の使い方
+### フィールドアクセス
 
 ```javascript
-// Store の購読
-import { requestStore } from '../../services/stores/requestStore.js'
+// ✅ API_SCHEMA.md に厳密に従う
+const name = environment.name;
+const id = environment.id;
 
-let headers = []
-requestStore.subscribe(state => {
-  headers = state.headers
-})
+// ❌ 大文字・小文字の両対応は書かない
+const name = environment.name || environment.Name;
+```
 
-// Store の更新
-function updateHeaders(newHeaders) {
-  requestStore.update(state => ({
-    ...state,
-    headers: newHeaders
-  }))
+### リアクティビティ
+
+```javascript
+// ✅ リアクティブステートメント
+$: options = items.map(item => ({ label: item.name, value: item.id }));
+
+// ❌ 関数呼び出し
+function getOptions() {
+  return items.map(item => ({ label: item.name, value: item.id }));
 }
 ```
 
 ---
+
+## 🎯 次のセッションでの作業開始方法
+
+1. このドキュメントを確認: `.kiro/NEXT_STEPS.md`
+2. API スキーマを確認: `.kiro/API_SCHEMA.md` で履歴関連の型定義を確認
+3. Task 18 から開始: `HistorySection.svelte` の実装
+4. 参考実装を確認: `EnvironmentSection.svelte` のパターンを参考にする
+
+---
+
+**最終更新**: 2026-06-05  
+**次回作業**: Phase 4: 履歴表示機能（Task 18-21）
 
 **Good luck! 🎉**

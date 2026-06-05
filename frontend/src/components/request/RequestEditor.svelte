@@ -16,6 +16,7 @@
   export let onSend = () => {};
   export let onSave = () => {};
   export let loading = false;
+  export let timeoutMs = 0; // 0 = use default (30000ms)
 
   const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
   let activeTab = 'body';
@@ -60,7 +61,7 @@
 <div class="request-editor">
   <!-- URL バー -->
   <div class="request-bar">
-    <select bind:value={method} on:change={handleMethodChange} class="method-select">
+    <select bind:value={method} on:change={handleMethodChange} class="method-select" disabled={loading}>
       {#each methods as m}
         <option value={m}>{m}</option>
       {/each}
@@ -71,13 +72,19 @@
       class="url-input"
       placeholder="Enter request URL"
       type="text"
-      on:keydown={(e) => e.key === 'Enter' && handleSend()}
+      disabled={loading}
+      on:keydown={(e) => e.key === 'Enter' && !loading && handleSend()}
     />
-    <Button variant="secondary" size="medium" on:click={handleSave}>
+    <Button variant="secondary" size="medium" on:click={handleSave} disabled={loading}>
       Save
     </Button>
     <button class="send-btn" on:click={handleSend} disabled={loading}>
-      {loading ? 'Sending...' : 'Send'}
+      {#if loading}
+        <span class="spinner"></span>
+        <span>Sending...</span>
+      {:else}
+        Send
+      {/if}
     </button>
   </div>
 
@@ -86,6 +93,7 @@
     <button
       class="tab"
       class:active={activeTab === 'body'}
+      disabled={loading}
       on:click={() => setActiveTab('body')}
     >
       Body
@@ -93,6 +101,7 @@
     <button
       class="tab"
       class:active={activeTab === 'headers'}
+      disabled={loading}
       on:click={() => setActiveTab('headers')}
     >
       Headers
@@ -103,6 +112,7 @@
     <button
       class="tab"
       class:active={activeTab === 'query'}
+      disabled={loading}
       on:click={() => setActiveTab('query')}
     >
       Query
@@ -113,6 +123,7 @@
     <button
       class="tab"
       class:active={activeTab === 'auth'}
+      disabled={loading}
       on:click={() => setActiveTab('auth')}
     >
       Auth
@@ -124,6 +135,13 @@
 
   <!-- タブコンテンツ -->
   <div class="tab-content">
+    {#if loading}
+      <div class="loading-overlay">
+        <div class="loading-spinner"></div>
+        <p class="loading-text">Sending request...</p>
+      </div>
+    {/if}
+    
     {#if activeTab === 'body'}
       <div class="body-tab">
         <div class="tab-header">
@@ -136,21 +154,25 @@
           placeholder={'{"key": "value"}'}
           rows="10"
           class="body-textarea"
+          disabled={loading}
         ></textarea>
       </div>
     {:else if activeTab === 'headers'}
       <HeadersTab
         {headers}
+        {loading}
         onChange={handleHeadersChange}
       />
     {:else if activeTab === 'query'}
       <QueryTab
         {queryParams}
+        {loading}
         onChange={handleQueryChange}
       />
     {:else if activeTab === 'auth'}
       <AuthTab
         {auth}
+        {loading}
         onChange={handleAuthChange}
       />
     {/if}
@@ -209,6 +231,9 @@
     font-size: 0.875rem;
     cursor: pointer;
     transition: background 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
   }
 
   .send-btn:hover:not(:disabled) {
@@ -218,6 +243,21 @@
   .send-btn:disabled {
     opacity: 0.6;
     cursor: not-allowed;
+  }
+
+  .spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
   }
 
   .tabs {
@@ -241,9 +281,14 @@
     gap: 0.5rem;
   }
 
-  .tab:hover {
+  .tab:hover:not(:disabled) {
     color: #e0e0e0;
     background: #2a2a2a;
+  }
+
+  .tab:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 
   .tab.active {
@@ -270,6 +315,39 @@
   .tab-content {
     flex: 1;
     overflow-y: auto;
+    position: relative;
+  }
+
+  .loading-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(30, 30, 30, 0.9);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    z-index: 100;
+    backdrop-filter: blur(2px);
+  }
+
+  .loading-spinner {
+    width: 48px;
+    height: 48px;
+    border: 4px solid rgba(99, 102, 241, 0.2);
+    border-top-color: #6366f1;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  .loading-text {
+    color: #e0e0e0;
+    font-size: 0.875rem;
+    font-weight: 500;
+    margin: 0;
   }
 
   .body-tab {

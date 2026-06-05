@@ -14,12 +14,94 @@
     return 'status-server-error'
   }
 
+  function getStatusText(code) {
+    const statusTexts = {
+      // 2xx Success
+      200: 'OK',
+      201: 'Created',
+      202: 'Accepted',
+      204: 'No Content',
+      206: 'Partial Content',
+      
+      // 3xx Redirection
+      301: 'Moved Permanently',
+      302: 'Found',
+      303: 'See Other',
+      304: 'Not Modified',
+      307: 'Temporary Redirect',
+      308: 'Permanent Redirect',
+      
+      // 4xx Client Error
+      400: 'Bad Request',
+      401: 'Unauthorized',
+      403: 'Forbidden',
+      404: 'Not Found',
+      405: 'Method Not Allowed',
+      408: 'Request Timeout',
+      409: 'Conflict',
+      410: 'Gone',
+      413: 'Payload Too Large',
+      414: 'URI Too Long',
+      415: 'Unsupported Media Type',
+      422: 'Unprocessable Entity',
+      429: 'Too Many Requests',
+      
+      // 5xx Server Error
+      500: 'Internal Server Error',
+      501: 'Not Implemented',
+      502: 'Bad Gateway',
+      503: 'Service Unavailable',
+      504: 'Gateway Timeout',
+      505: 'HTTP Version Not Supported',
+    };
+    
+    return statusTexts[code] || 'Unknown';
+  }
+
   function formatBody(body) {
     try {
       return JSON.stringify(JSON.parse(body), null, 2)
     } catch {
       return body
     }
+  }
+
+  function highlightJSON(json) {
+    if (!json) return '';
+    try {
+      const parsed = JSON.parse(json);
+      const formatted = JSON.stringify(parsed, null, 2);
+      
+      return formatted
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, (match) => {
+          let cls = 'json-number';
+          if (/^"/.test(match)) {
+            if (/:$/.test(match)) {
+              cls = 'json-key';
+            } else {
+              cls = 'json-string';
+            }
+          } else if (/true|false/.test(match)) {
+            cls = 'json-boolean';
+          } else if (/null/.test(match)) {
+            cls = 'json-null';
+          }
+          return '<span class="' + cls + '">' + match + '</span>';
+        });
+    } catch {
+      // JSONでない場合はエスケープのみ（プレーンテキスト）
+      return json
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+  }
+
+  function getBodyHTML(body) {
+    return highlightJSON(body);
   }
 
   function setActiveTab(tab) {
@@ -33,7 +115,7 @@
   {:else}
     <div class="response-meta">
       <span class="status {getStatusClass(response.statusCode)}">
-        {response.statusCode} {response.status?.replace(`${response.statusCode} `, '')}
+        {response.statusCode} {getStatusText(response.statusCode)}
       </span>
       <span class="duration">{response.duration}ms</span>
     </div>
@@ -71,7 +153,7 @@
     <!-- タブコンテンツ -->
     <div class="tab-content">
       {#if activeTab === 'body'}
-        <pre class="response-body">{formatBody(response.body)}</pre>
+        <pre class="response-body">{@html getBodyHTML(response.body)}</pre>
       {:else if activeTab === 'headers'}
         <pre class="response-headers">{response.headers}</pre>
       {:else if activeTab === 'tests' && testResult}
@@ -222,6 +304,27 @@
     overflow-x: auto;
     white-space: pre-wrap;
     word-break: break-word;
+  }
+
+  /* JSON Syntax Highlighting */
+  .response-body :global(.json-key) {
+    color: #9cdcfe;
+  }
+
+  .response-body :global(.json-string) {
+    color: #ce9178;
+  }
+
+  .response-body :global(.json-number) {
+    color: #b5cea8;
+  }
+
+  .response-body :global(.json-boolean) {
+    color: #569cd6;
+  }
+
+  .response-body :global(.json-null) {
+    color: #569cd6;
   }
 
   .tests-content {

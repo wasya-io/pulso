@@ -22,6 +22,7 @@ type App struct {
 	EnvironmentHandler *presentation.EnvironmentHandler
 	HistoryHandler     *presentation.HistoryHandler
 	RunnerHandler      *presentation.RunnerHandler
+	LoggerHandler      *presentation.LoggerHandler
 }
 
 // NewApp creates a new App application struct
@@ -106,6 +107,7 @@ func (a *App) wireHandlers() {
 	a.EnvironmentHandler = presentation.NewEnvironmentHandler(environmentCommands, environmentQueries)
 	a.HistoryHandler = presentation.NewHistoryHandler(historyQueries)
 	a.RunnerHandler = presentation.NewRunnerHandler(collectionRunner)
+	a.LoggerHandler = presentation.NewLoggerHandler()
 
 	// 使用されていない変数の警告を回避（将来的に使用される）
 	_ = variableResolver

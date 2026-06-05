@@ -3,6 +3,7 @@ package presentation
 import (
 	"api-client/internal/application/query"
 	"context"
+	"log"
 )
 
 // HistoryHandler は履歴関連の Wails バインディングを提供する
@@ -26,8 +27,11 @@ func (h *HistoryHandler) GetHistoryEntry(historyID string) query.GetHistoryEntry
 
 // ListHistory は履歴一覧を取得する
 func (h *HistoryHandler) ListHistory(offset int, limit int) query.ListHistoryOutput {
-	return h.queries.ListHistory(context.Background(), query.ListHistoryInput{
+	log.Printf("[HistoryHandler] ListHistory called: offset=%d, limit=%d", offset, limit)
+	result := h.queries.ListHistory(context.Background(), query.ListHistoryInput{
 		Offset: offset,
 		Limit:  limit,
 	})
+	log.Printf("[HistoryHandler] ListHistory returned: entries=%d, totalCount=%d", len(result.Entries), result.TotalCount)
+	return result
 }

@@ -4,6 +4,7 @@ import (
 	"api-client/internal/application/command"
 	"api-client/internal/application/query"
 	"context"
+	"log"
 )
 
 // EnvironmentHandler は環境変数関連の Wails バインディングを提供する
@@ -25,7 +26,14 @@ func NewEnvironmentHandler(
 
 // CreateEnvironment は環境を作成する
 func (h *EnvironmentHandler) CreateEnvironment(input command.CreateEnvironmentInput) command.CreateEnvironmentOutput {
-	return h.commands.CreateEnvironment(context.Background(), input)
+	log.Printf("[EnvironmentHandler] CreateEnvironment called: Name=%s, Variables=%d", input.Name, len(input.Variables))
+	result := h.commands.CreateEnvironment(context.Background(), input)
+	if result.Error != nil {
+		log.Printf("[EnvironmentHandler] CreateEnvironment error: %v", result.Error)
+	} else {
+		log.Printf("[EnvironmentHandler] CreateEnvironment success: ID=%s", result.Environment.ID)
+	}
+	return result
 }
 
 // UpdateEnvironment は環境を更新する
@@ -56,7 +64,10 @@ func (h *EnvironmentHandler) GetEnvironment(environmentID string) query.GetEnvir
 
 // ListEnvironments は環境一覧を取得する
 func (h *EnvironmentHandler) ListEnvironments() query.ListEnvironmentsOutput {
-	return h.queries.ListEnvironments(context.Background(), query.ListEnvironmentsInput{})
+	log.Printf("[EnvironmentHandler] ListEnvironments called")
+	result := h.queries.ListEnvironments(context.Background(), query.ListEnvironmentsInput{})
+	log.Printf("[EnvironmentHandler] ListEnvironments returned %d environments", len(result.Environments))
+	return result
 }
 
 // GetActiveEnvironment は現在アクティブな環境を取得する

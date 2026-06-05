@@ -38,5 +38,11 @@ export async function getHistoryEntry(historyID) {
  * @returns {Promise<object>} 履歴一覧
  */
 export async function listHistory(offset = 0, limit = 50) {
-  return handleError(() => historyHandler.ListHistory(offset, limit));
+  console.log('[history.js] listHistory called:', { offset, limit });
+  const result = await handleError(() => historyHandler.ListHistory(offset, limit));
+  console.log('[history.js] listHistory result:', { 
+    entriesCount: result?.entries?.length || 0, 
+    totalCount: result?.totalCount || 0 
+  });
+  return result;
 }

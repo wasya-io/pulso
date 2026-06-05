@@ -6,6 +6,11 @@
   export let onChange = (value) => {};
 
   let isOpen = false;
+  let dropdownElement;
+
+  // デバッグログ
+  $: console.log('[Dropdown] options changed:', options);
+  $: console.log('[Dropdown] value changed:', value);
 
   function toggle() {
     if (!disabled) {
@@ -14,20 +19,41 @@
   }
 
   function select(option) {
+    console.log('[Dropdown] select:', option);
     value = option.value;
     isOpen = false;
     onChange(value);
   }
 
-  function getLabel() {
+  // リアクティブにラベルを計算
+  $: selectedLabel = (() => {
     const selected = options.find(opt => opt.value === value);
-    return selected ? selected.label : placeholder;
+    const label = selected ? selected.label : placeholder;
+    console.log('[Dropdown] selectedLabel:', label, 'from options:', options.length);
+    return label;
+  })();
+
+  // クリックアウトサイドハンドラー
+  function clickOutside(node) {
+    const handleClick = (event) => {
+      if (node && !node.contains(event.target) && !event.defaultPrevented) {
+        isOpen = false;
+      }
+    };
+
+    document.addEventListener('click', handleClick, true);
+
+    return {
+      destroy() {
+        document.removeEventListener('click', handleClick, true);
+      }
+    };
   }
 </script>
 
-<div class="dropdown" class:disabled>
+<div class="dropdown" class:disabled use:clickOutside>
   <button class="dropdown-toggle" on:click={toggle} {disabled}>
-    {getLabel()}
+    {selectedLabel}
     <span class="arrow">▼</span>
   </button>
   {#if isOpen}

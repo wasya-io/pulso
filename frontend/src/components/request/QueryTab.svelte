@@ -5,6 +5,7 @@
   import KeyValueEditor from '../common/KeyValueEditor.svelte';
 
   export let queryParams = [];
+  export let loading = false;
   export let onChange = (queryParams) => {};
 
   function handleChange(updatedQueryParams) {
@@ -23,6 +24,7 @@
       items={queryParams}
       showEnabled={true}
       showSecret={false}
+      {loading}
       onChange={handleChange}
     />
   </div>

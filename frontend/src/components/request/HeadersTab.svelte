@@ -5,6 +5,7 @@
   import KeyValueEditor from '../common/KeyValueEditor.svelte';
 
   export let headers = [];
+  export let loading = false;
   export let onChange = (headers) => {};
 
   function handleChange(updatedHeaders) {
@@ -23,6 +24,7 @@
       items={headers}
       showEnabled={true}
       showSecret={false}
+      {loading}
       onChange={handleChange}
     />
   </div>

@@ -7,6 +7,7 @@
   export let items = [];
   export let showEnabled = true;
   export let showSecret = false;
+  export let loading = false;
   export let onChange = (items) => {};
 
   // 内部用の編集可能なアイテムリスト（常に末尾に空行を持つ）
@@ -48,8 +49,9 @@
   /**
    * チェックボックスの切り替え
    */
-  function handleToggle(index, field) {
-    handleChange(index, field, !editableItems[index][field]);
+  function handleToggle(index, field, event) {
+    const newValue = event.target.checked;
+    handleChange(index, field, newValue);
   }
 
   /**
@@ -94,7 +96,8 @@
               <input
                 type="checkbox"
                 checked={item.enabled}
-                on:change={() => handleToggle(index, 'enabled')}
+                disabled={loading}
+                on:change={(e) => handleToggle(index, 'enabled', e)}
                 class="checkbox"
               />
             </td>
@@ -103,6 +106,7 @@
             <input
               type="text"
               value={item.key}
+              disabled={loading}
               on:input={(e) => handleChange(index, 'key', e.target.value)}
               placeholder="Key"
               class="input"
@@ -112,6 +116,7 @@
             <input
               type={item.isSecret && showSecret ? 'password' : 'text'}
               value={item.value}
+              disabled={loading}
               on:input={(e) => handleChange(index, 'value', e.target.value)}
               placeholder="Value"
               class="input"
@@ -122,7 +127,8 @@
               <input
                 type="checkbox"
                 checked={item.isSecret}
-                on:change={() => handleToggle(index, 'isSecret')}
+                disabled={loading}
+                on:change={(e) => handleToggle(index, 'isSecret', e)}
                 class="checkbox"
                 title="Secret"
               />
@@ -132,6 +138,7 @@
             {#if index !== editableItems.length - 1 || item.key !== '' || item.value !== ''}
               <button
                 class="delete-btn"
+                disabled={loading}
                 on:click={() => handleDelete(index)}
                 type="button"
                 title="削除"

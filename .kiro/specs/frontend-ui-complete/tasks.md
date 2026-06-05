@@ -25,19 +25,23 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 - [x] 15. 環境の作成・編集・削除機能を実装する
 - [x] 16. アクティブ環境の切り替え機能を実装する
 - [x] 17. Secret 変数のマスク表示を実装する
-- [ ] 18. HistorySection をサイドバーに追加する
-- [ ] 19. HistoryModal を実装する
-- [ ] 20. 履歴の詳細表示を実装する
-- [ ] 21. 履歴からのリクエスト再実行を実装する
-- [ ] 22. RunnerPanel を実装する
-- [ ] 23. RunnerProgressModal を実装する
-- [ ] 24. RunnerResultModal を実装する
-- [ ] 25. ノードの移動機能を実装する
-- [ ] 26. Tests タブを実装する
-- [ ] 27. Pre-request タブを実装する
-- [ ] 28. Extractions タブを実装する
-- [ ] 29. curl コマンド生成機能を実装する
-- [ ] 30. 変数の自動補完機能を実装する
+- [x] 18. HistorySection をサイドバーに追加する
+- [x] 19. HistoryModal を実装する
+- [x] 20. 履歴の詳細表示を実装する
+- [x] 21. 履歴からのリクエスト再実行を実装する
+- [x] 22. フロントエンドロギングシステムを実装する
+- [x] 23. コレクションと履歴をタブ分離する
+- [x] 24. 履歴のページング問題を修正する
+- [x] 25. リクエスト中のUI改善を実装する
+- [ ] 26. RunnerPanel を実装する
+- [ ] 27. RunnerProgressModal を実装する
+- [ ] 28. RunnerResultModal を実装する
+- [ ] 29. ノードの移動機能を実装する
+- [ ] 30. Tests タブを実装する
+- [ ] 31. Pre-request タブを実装する
+- [ ] 32. Extractions タブを実装する
+- [ ] 33. curl コマンド生成機能を実装する
+- [ ] 34. 変数の自動補完機能を実装する
 
 ---
 
@@ -55,8 +59,10 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
     ["15", "16", "17"],
     ["18", "19"],
     ["20", "21"],
-    ["22", "23", "24"],
-    ["25", "26", "27", "28", "29", "30"]
+    ["22", "23"],
+    ["24", "25"],
+    ["26", "27", "28"],
+    ["29", "30", "31", "32", "33", "34"]
   ]
 }
 ```
@@ -364,9 +370,9 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 
 ### Phase 4: 履歴表示
 
-#### Task 18: HistorySection をサイドバーに追加する
+#### Task 18: HistorySection をサイドバーに追加する（完了 ✅）
 
-**Status**: Not Started
+**Status**: Completed
 
 **Description**: 
 - CollectionSidebar に HistorySection を追加
@@ -376,14 +382,16 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 **Files**:
 - `frontend/src/components/history/HistorySection.svelte`
 - `frontend/src/components/collections/CollectionSidebar.svelte`
+- `frontend/src/App.svelte`
+- `frontend/src/services/stores/historyStore.js`（API スキーマ準拠に修正）
 
 **Dependencies**: なし
 
 ---
 
-#### Task 19: HistoryModal を実装する
+#### Task 19: HistoryModal を実装する（完了 ✅）
 
-**Status**: Not Started
+**Status**: Completed
 
 **Description**: 
 - 全履歴をモーダルで表示
@@ -393,14 +401,15 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 
 **Files**:
 - `frontend/src/components/history/HistoryModal.svelte`
+- `frontend/src/App.svelte`
 
 **Dependencies**: Task 18
 
 ---
 
-#### Task 20: 履歴の詳細表示を実装する
+#### Task 20: 履歴の詳細表示を実装する（完了 ✅）
 
-**Status**: Not Started
+**Status**: Completed
 
 **Description**: 
 - 履歴エントリをクリックして詳細を表示
@@ -411,14 +420,15 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 
 **Files**:
 - `frontend/src/components/history/HistoryDetailModal.svelte`
+- `frontend/src/App.svelte`
 
 **Dependencies**: Task 19
 
 ---
 
-#### Task 21: 履歴からのリクエスト再実行を実装する
+#### Task 21: 履歴からのリクエスト再実行を実装する（完了 ✅）
 
-**Status**: Not Started
+**Status**: Completed
 
 **Description**: 
 - 履歴詳細に「Re-run」ボタンを追加
@@ -427,15 +437,100 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 
 **Files**:
 - `frontend/src/components/history/HistoryDetailModal.svelte`
-- `frontend/src/services/stores/requestStore.js`
+- `frontend/src/App.svelte`
 
 **Dependencies**: Task 20
 
 ---
 
+### Phase 4.5: デバッグとUI改善
+
+#### Task 22: フロントエンドロギングシステムを実装する（完了 ✅）
+
+**Status**: Completed
+
+**Description**: 
+- Wails WebView環境では`console.log`が確認できないため、専用ロギングシステムを実装
+- LoggerHandler（Go側）でフロントエンドログを受信し、標準ログに出力
+- logger.js（フロントエンド側）でdebug/info/warn/errorレベルをサポート
+- オブジェクトのシリアライゼーションとErrorオブジェクトの自動処理
+- ログ出力: `/tmp/api-client.log | grep FRONTEND`
+
+**Files**:
+- `internal/presentation/logger_handler.go`
+- `frontend/src/api/logger.js`
+
+**Dependencies**: なし
+
+**Note**: このシステムによりフロントエンドデバッグが劇的に改善された。ステアリングファイル `.kiro/steering/svelte-best-practices.md` に詳細なガイドを記載。
+
+---
+
+#### Task 23: コレクションと履歴をタブ分離する（完了 ✅）
+
+**Status**: Completed
+
+**Description**: 
+- サイドバーの領域不足を解消するため、CollectionとHistoryをタブで分離
+- CollectionタブとHistoryタブを実装
+- タブ切り替え時に適切なコンテンツを表示
+- UIの使いやすさが大幅に向上
+
+**Files**:
+- `frontend/src/App.svelte`
+- `frontend/src/components/collections/CollectionSidebar.svelte`
+- `frontend/src/components/history/HistorySection.svelte`
+
+**Dependencies**: Task 18
+
+---
+
+#### Task 24: 履歴のページング問題を修正する（完了 ✅）
+
+**Status**: Completed
+
+**Description**: 
+- HistoryModalの全履歴ページングがHistorySectionの直近5件に影響する問題を修正
+- 独立したストア状態管理を実装（recentEntries と modalEntries を分離）
+- loadRecentHistory と loadHistory メソッドを分離
+- ページング動作が正常化し、UI が安定
+
+**Files**:
+- `frontend/src/services/stores/historyStore.js`
+- `frontend/src/components/history/HistorySection.svelte`
+- `frontend/src/components/history/HistoryModal.svelte`
+
+**Dependencies**: Task 19
+
+---
+
+#### Task 25: リクエスト中のUI改善を実装する（完了 ✅）
+
+**Status**: Completed
+
+**Description**: 
+- リクエスト中のプログレス表示を改善
+  - スピナーアニメーションをタブ領域全体に表示
+  - リクエスト中はすべてのタブとフォーム要素を無効化
+  - 「Sending...」ボタンの表示
+- タイムアウト設定機能を実装
+  - システムデフォルト（30秒）
+  - コレクションレベルでの上書き
+  - フォルダレベルでの上書き
+  - リクエストレベルでの上書き
+  - タイムアウト値の階層的な継承
+
+**Files**:
+- `frontend/src/components/request/RequestEditor.svelte`
+- `frontend/src/App.svelte`
+
+**Dependencies**: Task 10
+
+---
+
 ### Phase 5: コレクションランナー
 
-#### Task 22: RunnerPanel を実装する
+#### Task 26: RunnerPanel を実装する
 
 **Status**: Not Started
 
@@ -454,7 +549,7 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 
 ---
 
-#### Task 23: RunnerProgressModal を実装する
+#### Task 27: RunnerProgressModal を実装する
 
 **Status**: Not Started
 
@@ -468,11 +563,11 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 **Files**:
 - `frontend/src/components/runner/RunnerProgressModal.svelte`
 
-**Dependencies**: Task 22
+**Dependencies**: Task 26
 
 ---
 
-#### Task 24: RunnerResultModal を実装する
+#### Task 28: RunnerResultModal を実装する
 
 **Status**: Not Started
 
@@ -485,13 +580,13 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 **Files**:
 - `frontend/src/components/runner/RunnerResultModal.svelte`
 
-**Dependencies**: Task 23
+**Dependencies**: Task 27
 
 ---
 
 ### Phase 6: 高度な機能（オプション）
 
-#### Task 25: ノードの移動機能を実装する
+#### Task 29: ノードの移動機能を実装する
 
 **Status**: Not Started
 
@@ -604,23 +699,26 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 
 ### 実装順序の優先度
 
-1. **Phase 2 (Task 6-12)**: リクエストエディタの拡張 — 最優先
-2. **Phase 3 (Task 13-17)**: 環境変数管理 — 高優先度
-3. **Phase 4 (Task 18-21)**: 履歴表示 — 中優先度
-4. **Phase 5 (Task 22-24)**: コレクションランナー — 中優先度
-5. **Phase 6 (Task 25-30)**: 高度な機能 — 低優先度（オプション）
+1. **Phase 2 (Task 6-12)**: リクエストエディタの拡張 — 完了 ✅
+2. **Phase 3 (Task 13-17)**: 環境変数管理 — 完了 ✅
+3. **Phase 4 (Task 18-21)**: 履歴表示 — 完了 ✅
+4. **Phase 4.5 (Task 22-25)**: デバッグとUI改善 — 完了 ✅
+5. **Phase 5 (Task 26-28)**: コレクションランナー — 未実装
+6. **Phase 6 (Task 29-34)**: 高度な機能 — 未実装（オプション）
 
 ### 共通コンポーネントの再利用
 
-- **KeyValueEditor** (Task 6): Headers, Query Params, Environment Variables で共通化
-- **Modal**: Collection, Folder, Environment, History, Runner で再利用
-- **ConfirmDialog**: コレクション、環境、リクエスト、履歴の削除で再利用
+- **KeyValueEditor** (Task 6): Headers, Query Params, Environment Variables で共通化 ✅
+- **Modal**: Collection, Folder, Environment, History, Runner で再利用 ✅
+- **ConfirmDialog**: コレクション、環境、リクエスト、履歴の削除で再利用 ✅
+- **Logger API** (Task 22): フロントエンドのデバッグ用ロギング ✅
 
 ### Wails 固有の制約
 
-- `alert()` / `confirm()` は動作しない → カスタムダイアログを使用（実装済み）
-- JSON フィールド名の大文字・小文字に注意（`id`/`ID`, `name`/`Name`）
-- `[]byte` は `string` フィールドを追加する（`BodyString` の例）
+- `alert()` / `confirm()` は動作しない → カスタムダイアログを使用（実装済み ✅）
+- JSON フィールド名の大文字・小文字に注意（`id`/`ID`, `name`/`Name`） → API_SCHEMA.md で統一 ✅
+- `[]byte` は `string` フィールドを追加する（`BodyString` の例） ✅
+- `console.log` が見えない → LoggerAPI を使用（実装済み ✅）
 
 ### テスト方針
 
