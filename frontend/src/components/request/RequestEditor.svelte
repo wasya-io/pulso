@@ -5,6 +5,7 @@
   import HeadersTab from './HeadersTab.svelte';
   import QueryTab from './QueryTab.svelte';
   import AuthTab from './AuthTab.svelte';
+  import SettingsTab from './SettingsTab.svelte';
   import Button from '../common/Button.svelte';
 
   export let method = 'GET';
@@ -16,7 +17,7 @@
   export let onSend = () => {};
   export let onSave = () => {};
   export let loading = false;
-  export let timeoutMs = 0; // 0 = use default (30000ms)
+  export let timeoutMs = 0; // 0 = use default
 
   const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
   let activeTab = 'body';
@@ -43,6 +44,10 @@
 
   function handleAuthChange(updatedAuth) {
     auth = updatedAuth;
+  }
+
+  function handleTimeoutChange(timeout) {
+    timeoutMs = timeout;
   }
 
   function handleSend() {
@@ -131,6 +136,17 @@
         <span class="badge">●</span>
       {/if}
     </button>
+    <button
+      class="tab"
+      class:active={activeTab === 'settings'}
+      disabled={loading}
+      on:click={() => setActiveTab('settings')}
+    >
+      Settings
+      {#if timeoutMs > 0}
+        <span class="badge">●</span>
+      {/if}
+    </button>
   </div>
 
   <!-- タブコンテンツ -->
@@ -174,6 +190,12 @@
         {auth}
         {loading}
         onChange={handleAuthChange}
+      />
+    {:else if activeTab === 'settings'}
+      <SettingsTab
+        {timeoutMs}
+        {loading}
+        onChange={handleTimeoutChange}
       />
     {/if}
   </div>

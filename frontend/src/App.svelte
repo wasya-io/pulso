@@ -20,6 +20,7 @@
   let headers = []
   let queryParams = []
   let auth = { type: 'none', token: '', username: '', password: '' }
+  let timeoutMs = 0 // 0 = use default
   let response = null
   let testResult = null
   let loading = false
@@ -84,7 +85,7 @@
         Extractions: [],
         Tests: [],
         Variables: [],
-        TimeoutMs: 30000
+        TimeoutMs: timeoutMs
       }
 
       const input = {
@@ -141,6 +142,7 @@
       headers = node.Request.Headers || []
       queryParams = node.Request.QueryParams || []
       auth = node.Request.Auth || { type: 'none', token: '', username: '', password: '' }
+      timeoutMs = node.Request.TimeoutMs || 0
     }
   }
 
@@ -190,7 +192,7 @@
         Extractions: [],
         Tests: [],
         Variables: [],
-        TimeoutMs: 30000
+        TimeoutMs: timeoutMs
       }
 
       const input = {
@@ -414,6 +416,7 @@
         bind:headers
         bind:queryParams
         bind:auth
+        bind:timeoutMs
         {loading}
         onSend={sendRequest}
         onSave={handleSave}

@@ -762,6 +762,7 @@ export namespace model {
 	    name: string;
 	    type: string;
 	    variables: Variable[];
+	    timeoutMs: number;
 	    children: Node[];
 	    request?: Request;
 	    sortOrder: number;
@@ -776,6 +777,7 @@ export namespace model {
 	        this.name = source["name"];
 	        this.type = source["type"];
 	        this.variables = this.convertValues(source["variables"], Variable);
+	        this.timeoutMs = source["timeoutMs"];
 	        this.children = this.convertValues(source["children"], Node);
 	        this.request = this.convertValues(source["request"], Request);
 	        this.sortOrder = source["sortOrder"];
@@ -822,6 +824,7 @@ export namespace model {
 	    name: string;
 	    variables: Variable[];
 	    nodes: Node[];
+	    timeoutMs: number;
 	    // Go type: time
 	    createdAt: any;
 	    // Go type: time
@@ -837,6 +840,7 @@ export namespace model {
 	        this.name = source["name"];
 	        this.variables = this.convertValues(source["variables"], Variable);
 	        this.nodes = this.convertValues(source["nodes"], Node);
+	        this.timeoutMs = source["timeoutMs"];
 	        this.createdAt = this.convertValues(source["createdAt"], null);
 	        this.updatedAt = this.convertValues(source["updatedAt"], null);
 	    }
