@@ -13,13 +13,13 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 - [x] 3. コレクション削除機能を実装する
 - [x] 4. フォルダ作成機能を実装する
 - [x] 5. カスタム確認ダイアログを実装する
-- [ ] 6. KeyValueEditor 汎用コンポーネントを実装する
-- [ ] 7. Headers タブを実装する
-- [ ] 8. Query Params タブを実装する
-- [ ] 9. Auth タブを実装する
-- [ ] 10. タブ形式の RequestEditor を実装する
-- [ ] 11. リクエストの保存機能を実装する
-- [ ] 12. レスポンスの Tests タブを実装する
+- [x] 6. KeyValueEditor 汎用コンポーネントを実装する
+- [x] 7. Headers タブを実装する
+- [x] 8. Query Params タブを実装する
+- [x] 9. Auth タブを実装する
+- [x] 10. タブ形式の RequestEditor を実装する
+- [x] 11. リクエストの保存機能を実装する
+- [x] 12. レスポンスの Tests タブを実装する
 - [ ] 13. EnvironmentSection をサイドバーに追加する
 - [ ] 14. EnvironmentModal を実装する
 - [ ] 15. 環境の作成・編集・削除機能を実装する
@@ -144,9 +144,9 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 
 ### Phase 2: リクエストエディタの拡張（Phase 1: コア機能）
 
-#### Task 6: KeyValueEditor 汎用コンポーネントを実装する
+#### Task 6: KeyValueEditor 汎用コンポーネントを実装する（完了 ✅）
 
-**Status**: Not Started
+**Status**: Completed
 
 **Description**: 
 - Key-Value-Enabled-Secret の汎用エディタを実装
@@ -168,9 +168,9 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 
 ---
 
-#### Task 7: Headers タブを実装する
+#### Task 7: Headers タブを実装する（完了 ✅）
 
-**Status**: Not Started
+**Status**: Completed
 
 **Description**: 
 - KeyValueEditor を使用して Headers を編集
@@ -184,9 +184,9 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 
 ---
 
-#### Task 8: Query Params タブを実装する
+#### Task 8: Query Params タブを実装する（完了 ✅）
 
-**Status**: Not Started
+**Status**: Completed
 
 **Description**: 
 - KeyValueEditor を使用して Query Params を編集
@@ -200,9 +200,9 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 
 ---
 
-#### Task 9: Auth タブを実装する
+#### Task 9: Auth タブを実装する（完了 ✅）
 
-**Status**: Not Started
+**Status**: Completed
 
 **Description**: 
 - 認証方式を選択（None/Bearer Token/Basic Auth）
@@ -217,9 +217,9 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 
 ---
 
-#### Task 10: タブ形式の RequestEditor を実装する
+#### Task 10: タブ形式の RequestEditor を実装する（完了 ✅）
 
-**Status**: Not Started
+**Status**: Completed
 
 **Description**: 
 - 既存の App.svelte のリクエスト部分を RequestEditor に抽出
@@ -235,9 +235,9 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 
 ---
 
-#### Task 11: リクエストの保存機能を実装する
+#### Task 11: リクエストの保存機能を実装する（完了 ✅）
 
-**Status**: Not Started
+**Status**: Completed
 
 **Description**: 
 - 「Save」ボタンを追加
@@ -255,9 +255,9 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 
 ---
 
-#### Task 12: レスポンスの Tests タブを実装する
+#### Task 12: レスポンスの Tests タブを実装する（完了 ✅）
 
-**Status**: Not Started
+**Status**: Completed
 
 **Description**: 
 - レスポンスタブに Tests タブを追加
@@ -266,7 +266,6 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 
 **Files**:
 - `frontend/src/components/response/ResponseViewer.svelte`
-- `frontend/src/components/response/TestsTab.svelte`
 
 **Dependencies**: Task 10
 

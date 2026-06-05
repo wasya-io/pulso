@@ -3,6 +3,7 @@
   export let value = null;
   export let placeholder = 'Select...';
   export let disabled = false;
+  export let onChange = (value) => {};
 
   let isOpen = false;
 
@@ -15,6 +16,7 @@
   function select(option) {
     value = option.value;
     isOpen = false;
+    onChange(value);
   }
 
   function getLabel() {
@@ -52,28 +54,31 @@
   .dropdown-toggle {
     width: 100%;
     padding: 8px 12px;
-    border: 1px solid #D1D5DB;
+    border: 1px solid #3a3a3a;
     border-radius: 4px;
-    background: white;
+    background: #1e1e1e;
+    color: #e0e0e0;
     text-align: left;
     cursor: pointer;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    font-size: 0.875rem;
   }
 
   .dropdown-toggle:hover:not(:disabled) {
-    border-color: #5B21B6;
+    border-color: #6366f1;
   }
 
   .dropdown-toggle:disabled {
-    background: #F3F4F6;
+    background: #2a2a2a;
     cursor: not-allowed;
+    opacity: 0.6;
   }
 
   .arrow {
     font-size: 10px;
-    color: #6B7280;
+    color: #999;
   }
 
   .dropdown-menu {
@@ -82,10 +87,10 @@
     left: 0;
     right: 0;
     margin-top: 4px;
-    background: white;
-    border: 1px solid #D1D5DB;
+    background: #1e1e1e;
+    border: 1px solid #3a3a3a;
     border-radius: 4px;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
     max-height: 200px;
     overflow-y: auto;
     z-index: 100;
@@ -95,17 +100,19 @@
     width: 100%;
     padding: 8px 12px;
     border: none;
-    background: white;
+    background: #1e1e1e;
+    color: #e0e0e0;
     text-align: left;
     cursor: pointer;
+    font-size: 0.875rem;
   }
 
   .dropdown-item:hover {
-    background: #F3F4F6;
+    background: #2a2a2a;
   }
 
   .dropdown-item.selected {
-    background: #EDE9FE;
-    color: #5B21B6;
+    background: #3a3a3a;
+    color: #6366f1;
   }
 </style>

@@ -23,25 +23,84 @@
    - すべて camelCase に統一（ベストプラクティス準拠）
    - Wails バインディング再生成済み
 
-4. **コレクション管理 UI**（Phase 1 完了）
+4. **コレクション管理 UI**（Phase 1 完了 ✅）
    - コレクション一覧表示、作成、削除
    - フォルダ作成（ルート + サブフォルダ）
    - カスタム確認ダイアログ（Wails WebView 対応）
 
+5. **リクエストエディタの拡張**（Phase 2 完了 ✅）
+   - KeyValueEditor 汎用コンポーネント
+   - Headers/Query/Auth タブ
+   - タブ形式の RequestEditor
+   - リクエストの保存機能
+   - レスポンスの Tests タブ
+
 ### 📈 進捗状況
 
-- **完了**: 5/30 タスク（17%）
-- **次のフェーズ**: Phase 2 - リクエストエディタの拡張
+- **完了**: 12/30 タスク（40%）
+- **次のフェーズ**: Phase 3 - 環境変数管理
+
+---
+
+## 🎯 Phase 2 完了: リクエストエディタの拡張（完了 ✅）
+
+**実装済み内容**:
+
+### Task 6: KeyValueEditor 汎用コンポーネント ✅
+- `frontend/src/components/common/KeyValueEditor.svelte` を作成
+- Headers, Query Params, Environment Variables で共通化
+- 行の追加・削除、Enabled/Secret のトグル
+- ダークモードデザイン統一
+
+### Task 7-9: 各タブの実装 ✅
+- **Task 7**: HeadersTab.svelte - KeyValueEditor を使用
+- **Task 8**: QueryTab.svelte - KeyValueEditor を使用
+- **Task 9**: AuthTab.svelte - 認証方式の選択（None/Bearer/Basic）
+
+### Task 10: タブ形式の RequestEditor ✅
+- `frontend/src/components/request/RequestEditor.svelte` を作成
+- タブコンポーネント（Body/Headers/Query/Auth）
+- バッジ表示（設定数を表示）
+- 既存の App.svelte をリファクタリング
+
+### Task 11: リクエストの保存機能 ✅
+- SaveRequestModal.svelte を作成
+- コレクション・フォルダ選択ドロップダウン
+- 保存後にコレクションを自動再読み込み
+- Dropdown コンポーネントをダークモード対応
+
+### Task 12: レスポンスの Tests タブ ✅
+- ResponseViewer.svelte を作成
+- Tests タブを追加（testResult がある場合のみ表示）
+- テスト結果のサマリー表示
+- 各テストの詳細表示（Pass/Fail/Skip）
+
+---
+
+## 🎯 Phase 3: 環境変数管理（次に実装）
+
+### Task 13: EnvironmentSection をサイドバーに追加
+
+**実装内容**:
+- `frontend/src/components/environment/EnvironmentSection.svelte` を新規作成
+- サイドバーに環境変数セクションを追加
+- 環境一覧の表示
+- アクティブ環境の切り替え
+- 「+ New」ボタンで環境作成モーダルを開く
+
+**ファイル**:
+- `frontend/src/components/environment/EnvironmentSection.svelte` - 新規作成
+- `frontend/src/App.svelte` - サイドバーに EnvironmentSection を追加
 
 ---
 
 ## 🎯 次に実装すべきこと
 
-### Phase 2: リクエストエディタの拡張（優先度: 高）
+### Phase 3: 環境変数管理（優先度: 高）
 
-**目標**: リクエストの詳細設定（Headers, Query Params, Auth）を可能にする
+**目標**: 環境変数の作成・編集・切り替えを可能にする
 
-#### Task 6: KeyValueEditor 汎用コンポーネント（最優先 ⭐️）
+#### Task 13: EnvironmentSection をサイドバーに追加（最優先 ⭐️）
 
 **このタスクから開始してください**
 

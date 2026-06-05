@@ -1,0 +1,316 @@
+<script>
+  /**
+   * RequestEditor - リクエスト編集コンポーネント（タブ形式）
+   */
+  import HeadersTab from './HeadersTab.svelte';
+  import QueryTab from './QueryTab.svelte';
+  import AuthTab from './AuthTab.svelte';
+  import Button from '../common/Button.svelte';
+
+  export let method = 'GET';
+  export let url = '';
+  export let requestBody = '';
+  export let headers = [];
+  export let queryParams = [];
+  export let auth = { type: 'none', token: '', username: '', password: '' };
+  export let onSend = () => {};
+  export let onSave = () => {};
+  export let loading = false;
+
+  const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
+  let activeTab = 'body';
+
+  function handleMethodChange(e) {
+    method = e.target.value;
+  }
+
+  function handleUrlChange(e) {
+    url = e.target.value;
+  }
+
+  function handleBodyChange(e) {
+    requestBody = e.target.value;
+  }
+
+  function handleHeadersChange(updatedHeaders) {
+    headers = updatedHeaders;
+  }
+
+  function handleQueryChange(updatedQueryParams) {
+    queryParams = updatedQueryParams;
+  }
+
+  function handleAuthChange(updatedAuth) {
+    auth = updatedAuth;
+  }
+
+  function handleSend() {
+    onSend();
+  }
+
+  function handleSave() {
+    onSave();
+  }
+
+  function setActiveTab(tab) {
+    activeTab = tab;
+  }
+</script>
+
+<div class="request-editor">
+  <!-- URL バー -->
+  <div class="request-bar">
+    <select bind:value={method} on:change={handleMethodChange} class="method-select">
+      {#each methods as m}
+        <option value={m}>{m}</option>
+      {/each}
+    </select>
+    <input
+      bind:value={url}
+      on:input={handleUrlChange}
+      class="url-input"
+      placeholder="Enter request URL"
+      type="text"
+      on:keydown={(e) => e.key === 'Enter' && handleSend()}
+    />
+    <Button variant="secondary" size="medium" on:click={handleSave}>
+      Save
+    </Button>
+    <button class="send-btn" on:click={handleSend} disabled={loading}>
+      {loading ? 'Sending...' : 'Send'}
+    </button>
+  </div>
+
+  <!-- タブナビゲーション -->
+  <div class="tabs">
+    <button
+      class="tab"
+      class:active={activeTab === 'body'}
+      on:click={() => setActiveTab('body')}
+    >
+      Body
+    </button>
+    <button
+      class="tab"
+      class:active={activeTab === 'headers'}
+      on:click={() => setActiveTab('headers')}
+    >
+      Headers
+      {#if headers.length > 0}
+        <span class="badge">{headers.length}</span>
+      {/if}
+    </button>
+    <button
+      class="tab"
+      class:active={activeTab === 'query'}
+      on:click={() => setActiveTab('query')}
+    >
+      Query
+      {#if queryParams.length > 0}
+        <span class="badge">{queryParams.length}</span>
+      {/if}
+    </button>
+    <button
+      class="tab"
+      class:active={activeTab === 'auth'}
+      on:click={() => setActiveTab('auth')}
+    >
+      Auth
+      {#if auth.type !== 'none'}
+        <span class="badge">●</span>
+      {/if}
+    </button>
+  </div>
+
+  <!-- タブコンテンツ -->
+  <div class="tab-content">
+    {#if activeTab === 'body'}
+      <div class="body-tab">
+        <div class="tab-header">
+          <h3>Request Body</h3>
+          <p class="description">リクエストボディを入力します（JSON形式）</p>
+        </div>
+        <textarea
+          bind:value={requestBody}
+          on:input={handleBodyChange}
+          placeholder={'{"key": "value"}'}
+          rows="10"
+          class="body-textarea"
+        ></textarea>
+      </div>
+    {:else if activeTab === 'headers'}
+      <HeadersTab
+        {headers}
+        onChange={handleHeadersChange}
+      />
+    {:else if activeTab === 'query'}
+      <QueryTab
+        {queryParams}
+        onChange={handleQueryChange}
+      />
+    {:else if activeTab === 'auth'}
+      <AuthTab
+        {auth}
+        onChange={handleAuthChange}
+      />
+    {/if}
+  </div>
+</div>
+
+<style>
+  .request-editor {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: #1e1e1e;
+  }
+
+  .request-bar {
+    display: flex;
+    gap: 0.5rem;
+    padding: 1rem;
+    border-bottom: 1px solid #3a3a3a;
+  }
+
+  .method-select {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #3a3a3a;
+    border-radius: 6px;
+    background: #2a2a2a;
+    color: #e0e0e0;
+    font-weight: 600;
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+
+  .url-input {
+    flex: 1;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #3a3a3a;
+    border-radius: 6px;
+    background: #2a2a2a;
+    color: #e0e0e0;
+    font-size: 0.875rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .url-input:focus {
+    border-color: #6366f1;
+  }
+
+  .send-btn {
+    padding: 0.5rem 1.25rem;
+    border: none;
+    border-radius: 6px;
+    background: #6366f1;
+    color: white;
+    font-weight: 600;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .send-btn:hover:not(:disabled) {
+    background: #4f46e5;
+  }
+
+  .send-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid #3a3a3a;
+    background: #252525;
+  }
+
+  .tab {
+    padding: 0.75rem 1rem;
+    border: none;
+    background: none;
+    color: #999;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .tab:hover {
+    color: #e0e0e0;
+    background: #2a2a2a;
+  }
+
+  .tab.active {
+    color: #6366f1;
+    border-bottom-color: #6366f1;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 0.125rem 0.375rem;
+    background: #3a3a3a;
+    color: #999;
+    font-size: 0.75rem;
+    border-radius: 10px;
+    min-width: 18px;
+    text-align: center;
+  }
+
+  .tab.active .badge {
+    background: #6366f1;
+    color: white;
+  }
+
+  .tab-content {
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .body-tab {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .tab-header {
+    padding: 1rem;
+    border-bottom: 1px solid #3a3a3a;
+  }
+
+  .tab-header h3 {
+    margin: 0 0 0.5rem 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #e0e0e0;
+  }
+
+  .tab-header .description {
+    margin: 0;
+    font-size: 0.875rem;
+    color: #999;
+  }
+
+  .body-textarea {
+    flex: 1;
+    width: 100%;
+    padding: 1rem;
+    border: none;
+    background: #1e1e1e;
+    color: #e0e0e0;
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    font-size: 0.875rem;
+    resize: none;
+    outline: none;
+    box-sizing: border-box;
+  }
+
+  .body-textarea::placeholder {
+    color: #666;
+  }
+</style>
