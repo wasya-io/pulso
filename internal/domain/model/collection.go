@@ -21,6 +21,7 @@ type Collection struct {
 	Name      string     `json:"name"`      // 1〜128文字
 	Variables []Variable `json:"variables"` // Collection スコープ変数
 	RootNodes []Node     `json:"nodes"`
+	TimeoutMs int        `json:"timeoutMs"` // デフォルトタイムアウト（0 = システムデフォルト）
 	CreatedAt time.Time  `json:"createdAt"`
 	UpdatedAt time.Time  `json:"updatedAt"`
 }
@@ -31,6 +32,7 @@ type Node struct {
 	Name      string     `json:"name"`
 	Type      NodeType   `json:"type"`      // "folder" | "request"
 	Variables []Variable `json:"variables"` // Folder スコープ変数
+	TimeoutMs int        `json:"timeoutMs"` // フォルダのデフォルトタイムアウト（0 = 親を継承）
 	Children  []Node     `json:"children"`  // Folder の場合のみ
 	Request   *Request   `json:"request"`   // Request の場合のみ
 	SortOrder int        `json:"sortOrder"`

@@ -54,35 +54,41 @@ type SendRequestOutput struct {
 
 // SendRequest はリクエストを送信し、履歴に保存する
 func (c *RequestCommands) SendRequest(ctx context.Context, input SendRequestInput) SendRequestOutput {
-	// CollectionID と NodeID が空の場合はクイックリクエストとして処理
-	var resolveCtx service.ResolveContext
-	var err *model.AppError
-
+	// リクエストエンジンへの入力を構築
+	var engineInput service.SendRequestInput
+	
 	if input.CollectionID == "" && input.NodeID == "" {
 		// クイックリクエスト: 空の ResolveContext を使用
-		resolveCtx = service.ResolveContext{
-			EnvironmentVars: make(map[string]string),
-			CollectionVars:  make(map[string]string),
-			FolderVars:      []map[string]string{},
-			RequestVars:     make(map[string]string),
-			RuntimeVars:     make(map[string]string),
+		engineInput = service.SendRequestInput{
+			Request: input.Request,
+			ResolveCtx: service.ResolveContext{
+				EnvironmentVars: make(map[string]string),
+				CollectionVars:  make(map[string]string),
+				FolderVars:      []map[string]string{},
+				RequestVars:     make(map[string]string),
+				RuntimeVars:     make(map[string]string),
+			},
+			CollectionTimeout: 0,
+			FolderTimeouts:    []int{},
 		}
 	} else {
-		// コレクション内のリクエスト: ResolveContext を構築
-		resolveCtx, err = c.buildResolveContext(ctx, input.CollectionID, input.NodeID)
+		// コレクション内のリクエスト: ResolveContext とタイムアウト情報を構築
+		resolveCtx, collectionTimeout, folderTimeouts, err := c.buildRequestContext(ctx, input.CollectionID, input.NodeID)
 		if err != nil {
 			return SendRequestOutput{
 				Error: err,
 			}
 		}
+		
+		engineInput = service.SendRequestInput{
+			Request:           input.Request,
+			ResolveCtx:        resolveCtx,
+			CollectionTimeout: collectionTimeout,
+			FolderTimeouts:    folderTimeouts,
+		}
 	}
 
 	// リクエストを送信
-	engineInput := service.SendRequestInput{
-		Request:    input.Request,
-		ResolveCtx: resolveCtx,
-	}
-
 	result := c.requestEngine.Send(ctx, engineInput)
 
 	output := SendRequestOutput{
@@ -107,8 +113,8 @@ func (c *RequestCommands) SendRequest(ctx context.Context, input SendRequestInpu
 	return output
 }
 
-// buildResolveContext は ResolveContext を構築する
-func (c *RequestCommands) buildResolveContext(ctx context.Context, collectionID string, nodeID string) (service.ResolveContext, *model.AppError) {
+// buildRequestContext は ResolveContext とタイムアウト情報を構築する
+func (c *RequestCommands) buildRequestContext(ctx context.Context, collectionID string, nodeID string) (service.ResolveContext, int, []int, *model.AppError) {
 	resolveCtx := service.ResolveContext{
 		EnvironmentVars: make(map[string]string),
 		CollectionVars:  make(map[string]string),
@@ -134,10 +140,10 @@ func (c *RequestCommands) buildResolveContext(ctx context.Context, collectionID 
 		}
 	}
 
-	// 2. コレクション変数を取得
+	// 2. コレクション変数とタイムアウトを取得
 	collection, collErr := c.collectionRepo.FindByID(ctx, collectionID)
 	if collErr != nil {
-		return resolveCtx, model.NewAppError(
+		return resolveCtx, 0, nil, model.NewAppError(
 			model.ErrNodeNotFound,
 			"collection not found",
 			map[string]string{"collectionId": collectionID},
@@ -148,11 +154,13 @@ func (c *RequestCommands) buildResolveContext(ctx context.Context, collectionID 
 		resolveCtx.CollectionVars[v.Key] = v.Value
 	}
 
-	// 3. フォルダ変数とリクエスト変数を取得
-	// ノードのパスを辿ってフォルダ変数を収集
-	node, folderVars := c.findNodeAndFolderVars(collection.RootNodes, nodeID, []map[string]string{})
+	collectionTimeout := collection.TimeoutMs
+
+	// 3. フォルダ変数とタイムアウト、リクエスト変数を取得
+	// ノードのパスを辿ってフォルダ変数とタイムアウトを収集
+	node, folderVars, folderTimeouts := c.findNodeWithTimeouts(collection.RootNodes, nodeID, []map[string]string{}, []int{})
 	if node == nil {
-		return resolveCtx, model.NewAppError(
+		return resolveCtx, 0, nil, model.NewAppError(
 			model.ErrNodeNotFound,
 			"node not found",
 			map[string]string{"nodeId": nodeID},
@@ -168,14 +176,14 @@ func (c *RequestCommands) buildResolveContext(ctx context.Context, collectionID 
 		}
 	}
 
-	return resolveCtx, nil
+	return resolveCtx, collectionTimeout, folderTimeouts, nil
 }
 
-// findNodeAndFolderVars はノードを検索し、その経路上のフォルダ変数を収集する
-func (c *RequestCommands) findNodeAndFolderVars(nodes []model.Node, nodeID string, folderVars []map[string]string) (*model.Node, []map[string]string) {
+// findNodeWithTimeouts はノードを検索し、その経路上のフォルダ変数とタイムアウトを収集する
+func (c *RequestCommands) findNodeWithTimeouts(nodes []model.Node, nodeID string, folderVars []map[string]string, folderTimeouts []int) (*model.Node, []map[string]string, []int) {
 	for i := range nodes {
 		if nodes[i].ID == nodeID {
-			return &nodes[i], folderVars
+			return &nodes[i], folderVars, folderTimeouts
 		}
 
 		// フォルダの場合、子ノードを再帰的に検索
@@ -186,14 +194,28 @@ func (c *RequestCommands) findNodeAndFolderVars(nodes []model.Node, nodeID strin
 				currentFolderVars[v.Key] = v.Value
 			}
 			newFolderVars := append(folderVars, currentFolderVars)
+			newFolderTimeouts := append(folderTimeouts, nodes[i].TimeoutMs)
 
-			if found, vars := c.findNodeAndFolderVars(nodes[i].Children, nodeID, newFolderVars); found != nil {
-				return found, vars
+			if found, vars, timeouts := c.findNodeWithTimeouts(nodes[i].Children, nodeID, newFolderVars, newFolderTimeouts); found != nil {
+				return found, vars, timeouts
 			}
 		}
 	}
 
-	return nil, folderVars
+	return nil, folderVars, folderTimeouts
+}
+
+// buildResolveContext は ResolveContext を構築する（後方互換性のため残す）
+func (c *RequestCommands) buildResolveContext(ctx context.Context, collectionID string, nodeID string) (service.ResolveContext, *model.AppError) {
+	resolveCtx, _, _, err := c.buildRequestContext(ctx, collectionID, nodeID)
+	return resolveCtx, err
+}
+
+// findNodeAndFolderVars はノードを検索し、その経路上のフォルダ変数を収集する（後方互換性のため残す）
+// findNodeAndFolderVars はノードを検索し、その経路上のフォルダ変数を収集する（後方互換性のため残す）
+func (c *RequestCommands) findNodeAndFolderVars(nodes []model.Node, nodeID string, folderVars []map[string]string) (*model.Node, []map[string]string) {
+	node, vars, _ := c.findNodeWithTimeouts(nodes, nodeID, folderVars, []int{})
+	return node, vars
 }
 
 // saveHistory は履歴を保存する

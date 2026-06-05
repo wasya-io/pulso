@@ -37,8 +37,10 @@ func NewRequestEngine(httpClient HTTPClient, requestResolver RequestResolver) *R
 
 // SendRequestInput はリクエスト送信の入力パラメータ
 type SendRequestInput struct {
-	Request    *model.Request
-	ResolveCtx ResolveContext
+	Request          *model.Request
+	ResolveCtx       ResolveContext
+	CollectionTimeout int   // Collection のデフォルトタイムアウト（0 = システムデフォルト）
+	FolderTimeouts   []int // Folder 階層のタイムアウト（index 0 = 最上位フォルダ）
 }
 
 // SendRequestOutput はリクエスト送信の結果
@@ -178,11 +180,8 @@ func (e *RequestEngine) Send(ctx context.Context, input SendRequestInput) SendRe
 		}
 	}
 
-	// 7. タイムアウトを設定
-	timeoutMs := input.Request.TimeoutMs
-	if timeoutMs == 0 {
-		timeoutMs = 30000 // デフォルト 30 秒
-	}
+	// 7. タイムアウトを設定（階層的に解決）
+	timeoutMs := e.resolveTimeout(input.Request.TimeoutMs, input)
 
 	// 8. HTTP リクエストを送信
 	httpReq := &HTTPRequest{
@@ -663,11 +662,8 @@ func (e *RequestEngine) sendWithoutPreRequests(ctx context.Context, input SendRe
 		}
 	}
 
-	// 7. タイムアウトを設定
-	timeoutMs := input.Request.TimeoutMs
-	if timeoutMs == 0 {
-		timeoutMs = 30000 // デフォルト 30 秒
-	}
+	// 7. タイムアウトを設定（階層的に解決）
+	timeoutMs := e.resolveTimeout(input.Request.TimeoutMs, input)
 
 	// 8. HTTP リクエストを送信
 	httpReq := &HTTPRequest{
@@ -722,4 +718,28 @@ func classifyHTTPError(err error) *model.AppError {
 		err.Error(),
 		nil,
 	)
+}
+
+// resolveTimeout はタイムアウト値を階層的に解決する
+// 優先順位: Request → Folder (deepest first) → Collection → System Default (30000ms)
+func (e *RequestEngine) resolveTimeout(requestTimeout int, input SendRequestInput) int {
+	// Request レベルで設定されている場合
+	if requestTimeout > 0 {
+		return requestTimeout
+	}
+
+	// Folder レベルで設定されている場合（深い階層から優先）
+	for i := len(input.FolderTimeouts) - 1; i >= 0; i-- {
+		if input.FolderTimeouts[i] > 0 {
+			return input.FolderTimeouts[i]
+		}
+	}
+
+	// Collection レベルで設定されている場合
+	if input.CollectionTimeout > 0 {
+		return input.CollectionTimeout
+	}
+
+	// System Default
+	return 30000
 }
