@@ -36,16 +36,19 @@
   // クリックアウトサイドハンドラー
   function clickOutside(node) {
     const handleClick = (event) => {
-      if (node && !node.contains(event.target) && !event.defaultPrevented) {
+      // キャプチャではなくバブルフェーズで処理し、
+      // Modal の stopPropagation が効くようにする
+      if (node && !node.contains(event.target)) {
         isOpen = false;
       }
     };
 
-    document.addEventListener('click', handleClick, true);
+    // capture: false（デフォルト）でバブルフェーズに登録
+    document.addEventListener('click', handleClick, false);
 
     return {
       destroy() {
-        document.removeEventListener('click', handleClick, true);
+        document.removeEventListener('click', handleClick, false);
       }
     };
   }

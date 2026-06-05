@@ -1,7 +1,6 @@
 <script>
   import { collectionStore } from '../../services/stores/collectionStore.js';
   import TreeNode from './TreeNode.svelte';
-  import Button from '../common/Button.svelte';
   import FolderModal from './FolderModal.svelte';
 
   export let collection;
@@ -10,13 +9,16 @@
   let showFolderModal = false;
   let parentNodeId = '';
 
-  function handleNewFolder() {
-    parentNodeId = collection.ID || collection.id; // コレクションルート
-    showFolderModal = true;
-  }
+  // デバッグ: collection の構造を確認
+  $: console.log('[CollectionTree] collection updated:', {
+    id: collection?.id,
+    keys: collection ? Object.keys(collection) : [],
+    nodesCount: collection?.nodes?.length ?? 0,
+    nodes: collection?.nodes,
+  });
 
   async function handleCreateFolder(name) {
-    const collectionId = collection.ID || collection.id;
+    const collectionId = collection.id;
     console.log('[CollectionTree] Creating folder:', { collectionId, parentId: parentNodeId, name });
     try {
       await collectionStore.createFolder(collectionId, parentNodeId, name);
@@ -24,7 +26,6 @@
       showFolderModal = false;
     } catch (error) {
       console.error('[CollectionTree] Failed to create folder:', error);
-      alert('フォルダの作成に失敗しました: ' + error.message);
     }
   }
 
@@ -35,19 +36,12 @@
 </script>
 
 <div class="tree">
-  <div class="tree-header">
-    <span class="tree-title">{collection.Name || collection.name || 'Unnamed'}</span>
-    <Button size="small" on:click={handleNewFolder}>
-      + Folder
-    </Button>
-  </div>
-
   <div class="tree-nodes">
-    {#if collection.Nodes && collection.Nodes.length > 0}
-      {#each collection.Nodes as node (node.ID || node.id)}
+    {#if collection.nodes && collection.nodes.length > 0}
+      {#each collection.nodes as node (node.id)}
         <TreeNode 
           {node}
-          collectionId={collection.ID || collection.id}
+          collectionId={collection.id}
           onSelect={onSelectNode}
           onAddFolder={handleAddFolderToNode}
         />
@@ -55,6 +49,7 @@
     {:else}
       <div class="empty">
         <p>フォルダやリクエストがありません</p>
+        <p class="hint">コレクションを右クリックしてフォルダを作成</p>
       </div>
     {/if}
   </div>
@@ -72,21 +67,6 @@
     flex-direction: column;
   }
 
-  .tree-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0.5rem 1rem;
-    background: #2a2a2a;
-    border-bottom: 1px solid #3a3a3a;
-  }
-
-  .tree-title {
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: #e0e0e0;
-  }
-
   .tree-nodes {
     padding: 0.25rem 0;
   }
@@ -96,5 +76,10 @@
     text-align: center;
     color: #666;
     font-size: 0.75rem;
+  }
+
+  .empty .hint {
+    margin-top: 0.5rem;
+    color: #555;
   }
 </style>

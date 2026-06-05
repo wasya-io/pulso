@@ -9,6 +9,8 @@ export function CreateFolder(arg1:string,arg2:string,arg3:string):Promise<comman
 
 export function DeleteCollection(arg1:string):Promise<command.DeleteCollectionOutput>;
 
+export function DeleteNode(arg1:string,arg2:string):Promise<command.DeleteNodeOutput>;
+
 export function GetCollection(arg1:string):Promise<query.GetCollectionOutput>;
 
 export function ListCollections():Promise<query.ListCollectionsOutput>;

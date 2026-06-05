@@ -14,6 +14,10 @@ export function DeleteCollection(arg1) {
   return window['go']['presentation']['CollectionHandler']['DeleteCollection'](arg1);
 }
 
+export function DeleteNode(arg1, arg2) {
+  return window['go']['presentation']['CollectionHandler']['DeleteNode'](arg1, arg2);
+}
+
 export function GetCollection(arg1) {
   return window['go']['presentation']['CollectionHandler']['GetCollection'](arg1);
 }

@@ -264,6 +264,48 @@ func (c *CollectionCommands) DeleteCollection(ctx context.Context, input DeleteC
 	}
 }
 
+// DeleteNodeInput は DeleteNode の入力パラメータ
+type DeleteNodeInput struct {
+	CollectionID string `json:"collectionId"`
+	NodeID       string `json:"nodeId"`
+}
+
+// DeleteNodeOutput は DeleteNode の出力
+type DeleteNodeOutput struct {
+	Success bool            `json:"success"`
+	Error   *model.AppError `json:"error,omitempty"`
+}
+
+// DeleteNode はコレクション内のノードを削除する（フォルダの場合は子孫も含む）
+func (c *CollectionCommands) DeleteNode(ctx context.Context, input DeleteNodeInput) DeleteNodeOutput {
+	collection, err := c.queryRepo.FindByID(ctx, input.CollectionID)
+	if err != nil {
+		return DeleteNodeOutput{
+			Error: model.NewAppError(
+				model.ErrNodeNotFound,
+				"collection not found",
+				map[string]string{"collectionId": input.CollectionID},
+			),
+		}
+	}
+
+	if deleteErr := collection.DeleteNode(input.NodeID); deleteErr != nil {
+		return DeleteNodeOutput{Error: deleteErr}
+	}
+
+	if saveErr := c.collectionRepo.Save(ctx, collection); saveErr != nil {
+		return DeleteNodeOutput{
+			Error: model.NewAppError(
+				model.ErrFileWrite,
+				"failed to save collection",
+				saveErr,
+			),
+		}
+	}
+
+	return DeleteNodeOutput{Success: true}
+}
+
 // SaveRequestInput は SaveRequest の入力パラメータ
 type SaveRequestInput struct {
 	CollectionID string          `json:"collectionId"`

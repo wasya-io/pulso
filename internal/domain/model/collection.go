@@ -426,6 +426,20 @@ func (c *Collection) getMaxDepth(node *Node, currentDepth int) int {
 	return maxDepth
 }
 
+// DeleteNode はコレクションから指定された ID のノードを削除する（子孫も含む）
+func (c *Collection) DeleteNode(nodeID string) *AppError {
+	_, removed := c.removeNode(nodeID, &c.RootNodes)
+	if !removed {
+		return NewAppError(
+			ErrNodeNotFound,
+			"node not found",
+			map[string]string{"nodeID": nodeID},
+		)
+	}
+	c.UpdatedAt = time.Now()
+	return nil
+}
+
 // ValidateCollectionName はコレクション名をバリデーションする
 func (c *Collection) ValidateCollectionName() *AppError {
 	name := strings.TrimSpace(c.Name)

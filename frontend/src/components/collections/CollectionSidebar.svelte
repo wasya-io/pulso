@@ -4,7 +4,9 @@
   import Button from '../common/Button.svelte';
   import CollectionTree from './CollectionTree.svelte';
   import CollectionModal from './CollectionModal.svelte';
+  import FolderModal from './FolderModal.svelte';
   import ConfirmDialog from '../common/ConfirmDialog.svelte';
+  import ContextMenu from '../common/ContextMenu.svelte';
 
   export let onSelectNode = (collectionId, node) => {};
 
@@ -16,11 +18,33 @@
   let deleteTargetId = null;
   let selectedCollectionId = null;
 
+  // コンテキストメニューの状態
+  let showContextMenu = false;
+  let contextMenuX = 0;
+  let contextMenuY = 0;
+  let contextMenuItems = [];
+
+  // フォルダ作成モーダルの状態
+  let showFolderModal = false;
+  let folderTargetCollectionId = null;
+
   // Store の購読
   collectionStore.subscribe(state => {
     collections = state.collections;
-    currentCollection = state.currentCollection;
     loading = state.loading;
+
+    const prev = currentCollection;
+    currentCollection = state.currentCollection;
+
+    // Save などで外部から currentCollection が変わった場合のみ selectedCollectionId を同期
+    // （手動クリックによるトグルは handleSelectCollection で直接管理する）
+    if (currentCollection && currentCollection.id !== prev?.id) {
+      selectedCollectionId = currentCollection.id;
+    }
+    if (!currentCollection && prev) {
+      // clearCurrentCollection 以外の外部リセットに対応
+      selectedCollectionId = null;
+    }
   });
 
   onMount(async () => {
@@ -28,7 +52,12 @@
   });
 
   async function handleSelectCollection(collectionId) {
-    console.log('[CollectionSidebar] Selecting collection:', collectionId);
+    // 既に選択済みのコレクションをクリックしたら折りたたむ
+    if (selectedCollectionId === collectionId) {
+      selectedCollectionId = null;
+      collectionStore.clearCurrentCollection();
+      return;
+    }
     selectedCollectionId = collectionId;
     await collectionStore.loadCollection(collectionId);
   }
@@ -86,6 +115,58 @@
   function handleNodeSelect(node) {
     onSelectNode(selectedCollectionId, node);
   }
+
+  // コレクションを右クリックしてコンテキストメニューを表示
+  function handleContextMenu(event, collectionId) {
+    event.preventDefault();
+    contextMenuX = event.clientX;
+    contextMenuY = event.clientY;
+    contextMenuItems = [
+      {
+        label: 'フォルダを作成',
+        icon: '📁',
+        action: () => openFolderModal(collectionId),
+      },
+      {
+        label: '削除',
+        icon: '🗑️',
+        danger: true,
+        action: () => handleDeleteCollection(collectionId),
+      },
+    ];
+    showContextMenu = true;
+  }
+
+  function closeContextMenu() {
+    showContextMenu = false;
+  }
+
+  // フォルダ作成モーダルを開く（コレクション直下に作成）
+  async function openFolderModal(collectionId) {
+    console.log('[CollectionSidebar] openFolderModal called: collectionId=', collectionId);
+    folderTargetCollectionId = collectionId;
+    selectedCollectionId = collectionId;
+    if ((currentCollection?.id || currentCollection?.ID) !== collectionId) {
+      console.log('[CollectionSidebar] Loading collection before opening modal...');
+      await collectionStore.loadCollection(collectionId);
+    }
+    console.log('[CollectionSidebar] Opening FolderModal. folderTargetCollectionId=', folderTargetCollectionId);
+    showFolderModal = true;
+  }
+
+  async function handleCreateFolder(name) {
+    const collectionId = folderTargetCollectionId;
+    // parentID を空文字列にすることでコレクション直下（ルート）に作成される
+    console.log('[CollectionSidebar] Creating folder at root:', { collectionId, name });
+    try {
+      await collectionStore.createFolder(collectionId, '', name);
+      console.log('[CollectionSidebar] Folder created successfully');
+      showFolderModal = false;
+      folderTargetCollectionId = null;
+    } catch (error) {
+      console.error('[CollectionSidebar] Failed to create folder:', error);
+    }
+  }
 </script>
 
 <div class="sidebar">
@@ -108,31 +189,20 @@
       {#each collections as collection}
         <div 
           class="collection-item"
-          class:active={selectedCollectionId === (collection.id || collection.ID)}
+          class:active={selectedCollectionId === collection.id}
           role="button"
           tabindex="0"
+          on:contextmenu={(e) => handleContextMenu(e, collection.id)}
         >
           <span 
             class="collection-name"
-            on:click={() => handleSelectCollection(collection.id || collection.ID)}
-            on:keydown={(e) => e.key === 'Enter' && handleSelectCollection(collection.id || collection.ID)}
+            on:click={() => handleSelectCollection(collection.id)}
+            on:keydown={(e) => e.key === 'Enter' && handleSelectCollection(collection.id)}
             role="button"
             tabindex="0"
           >
-            {collection.name || collection.Name || 'Unnamed'}
+            {collection.name || 'Unnamed'}
           </span>
-          <button 
-            class="delete-btn"
-            on:click={(e) => {
-              e.stopPropagation();
-              handleDeleteCollection(collection.id || collection.ID);
-            }}
-            type="button"
-            title="削除"
-            aria-label="削除"
-          >
-            ×
-          </button>
         </div>
       {/each}
     {/if}
@@ -152,6 +222,20 @@
   isOpen={showCollectionModal}
   onClose={() => showCollectionModal = false}
   onSubmit={handleCreateCollection}
+/>
+
+<FolderModal
+  isOpen={showFolderModal}
+  onClose={() => { showFolderModal = false; folderTargetCollectionId = null; }}
+  onSubmit={handleCreateFolder}
+/>
+
+<ContextMenu
+  isOpen={showContextMenu}
+  x={contextMenuX}
+  y={contextMenuY}
+  items={contextMenuItems}
+  onClose={closeContextMenu}
 />
 
 <ConfirmDialog
@@ -232,34 +316,6 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     cursor: pointer;
-  }
-
-  .delete-btn {
-    background: none;
-    border: none;
-    color: #999;
-    font-size: 1.25rem;
-    cursor: pointer;
-    padding: 0.25rem 0.5rem;
-    line-height: 1;
-    opacity: 0;
-    transition: all 0.2s;
-    z-index: 10;
-    position: relative;
-    flex-shrink: 0;
-  }
-
-  .collection-item:hover .delete-btn {
-    opacity: 1;
-  }
-
-  .delete-btn:hover {
-    color: #ef4444;
-    transform: scale(1.2);
-  }
-
-  .delete-btn:active {
-    transform: scale(0.95);
   }
 
   .tree-container {

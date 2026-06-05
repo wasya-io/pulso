@@ -1,31 +1,50 @@
-.PHONY: dev build clean frontend-install frontend-build frontend-dev frontend-docker
+WAILS := $(HOME)/go/bin/wails
 
-# Build frontend via Docker then run the app (no local Node required)
-dev: frontend-docker
-	export PATH="$$PATH:$$(go env GOPATH)/bin" && wails dev -s -skipbindings
+.PHONY: build build-with-bindings run restart frontend frontend-install frontend-build frontend-dev clean
 
-# Build production binary
-build: frontend-docker
-	export PATH="$$PATH:$$(go env GOPATH)/bin" && wails build -s -skipbindings
+# フロントエンド + アプリ全体をビルド（通常の変更時）
+build: frontend
+	$(WAILS) build -skipbindings -s
 
-# Build frontend using Docker (no local Node.js required)
-frontend-docker:
-	./scripts/build-frontend.sh
+# Go の構造体・ハンドラーを変更した場合はバインディングも再生成
+build-with-bindings: frontend
+	$(WAILS) build -s
 
-# --- Run these inside devcontainer ---
+# アプリを起動（ログは /tmp/api-client.log に出力）
+run:
+	./build/bin/api-client.app/Contents/MacOS/api-client > /tmp/api-client.log 2>&1 &
+	@echo "Started. Logs: /tmp/api-client.log"
+	@echo "Stop with: make stop"
 
-# Install frontend dependencies
+# ビルドして起動
+restart: build run
+
+# フロントエンドのみ Docker でビルド
+frontend:
+	docker run --rm \
+	  -v "$(PWD)/frontend:/app" \
+	  -w /app \
+	  node:22-alpine \
+	  sh -c "npm run build"
+
+# --- ユーティリティ ---
+
+# ログを tail する
+logs:
+	tail -f /tmp/api-client.log
+
+# アプリを停止
+stop:
+	pkill -f "api-client.app/Contents/MacOS/api-client" || true
+
+# フロントエンド依存関係のインストール（Docker コンテナ内）
 frontend-install:
-	cd frontend && npm install
+	docker run --rm \
+	  -v "$(PWD)/frontend:/app" \
+	  -w /app \
+	  node:22-alpine \
+	  sh -c "npm install"
 
-# Build frontend assets
-frontend-build:
-	cd frontend && npm run build
-
-# Run frontend dev server (for browser-based development)
-frontend-dev:
-	cd frontend && npm run dev
-
-# --- Utilities ---
+# ビルド成果物を削除
 clean:
-	rm -rf build/bin frontend/dist frontend/node_modules
+	rm -rf build/bin frontend/dist

@@ -47,44 +47,68 @@
 
 本プロジェクトでは、ホスト環境に Node.js をインストールせず、**Docker コンテナ内でフロントエンドをビルド**し、その成果物を Wails に組み込む戦略を採用している。
 
-#### フロントエンドビルド（Docker コンテナ内）
+**通常は `make build` または `make restart` を使えばよい**（後述の「Make コマンド」セクション参照）。
+
+手動で実行する場合は以下の通り：
 
 ```bash
-docker run --rm -v "$(pwd)/frontend:/app" -w /app node:22-alpine sh -c "npm install && npm run build"
-```
+# フロントエンドビルド（Docker コンテナ内）
+docker run --rm -v "$(pwd)/frontend:/app" -w /app node:22-alpine sh -c "npm run build"
 
-これにより `frontend/dist/` にビルド済みアセットが生成される。
-
-#### Wails ビルド（フロントエンドスキップ）
-
-フロントエンドを既にビルド済みの場合、Wails ビルド時にフロントエンドビルドをスキップする：
-
-```bash
+# Wails ビルド（バインディング生成をスキップする場合）
 ~/go/bin/wails build -skipbindings -s
-```
 
-- `-skipbindings`: TypeScript バインディング生成をスキップ（既に生成済みの場合）
-- `-s`: フロントエンドビルドをスキップ（`frontend/dist/` を使用）
+# バインディングを再生成する場合（ハンドラー・構造体変更時）
+~/go/bin/wails build -s
+```
 
 生成されたアプリ: `build/bin/api-client.app`
 
 #### アプリの起動
 
 ```bash
-open build/bin/api-client.app
+# make を使う場合（推奨）
+make run
+
+# 直接起動する場合
+./build/bin/api-client.app/Contents/MacOS/api-client > /tmp/api-client.log 2>&1 &
 ```
 
-#### PATH に追加する場合（オプション）
+---
 
-ユーザーが `wails` コマンドを短く実行したい場合は、`~/.zshrc` に以下を追加してもらう：
+## Make コマンド（推奨ビルド手順）
+
+プロジェクトルートの `Makefile` に標準的なビルド・実行コマンドがまとめられている。
+**基本的にはこれを使えばよい。**
+
+### よく使うコマンド
 
 ```bash
-export PATH="$HOME/go/bin:$PATH"
+make build                # 通常の変更時（フロント + Go）→ ビルド
+make build-with-bindings  # Go のハンドラー / 構造体を変更した場合（バインディング再生成）
+make run                  # アプリ起動（バックグラウンド、ログ → /tmp/api-client.log）
+make restart              # ビルドして起動を一発で実行
+make stop                 # 起動中のアプリを停止
+make logs                 # /tmp/api-client.log を tail
+make frontend             # フロントエンドのみ Docker でリビルド
+make clean                # ビルド成果物を削除（build/bin, frontend/dist）
 ```
 
-その後、`source ~/.zshrc` を実行するか、ターミナルを再起動する。
+### どれを使うか
 
-**エージェントは PATH の変更をユーザーに強制しないこと。** フルパスでの実行が本プロジェクトの標準である。
+| 変更内容 | コマンド |
+|----------|---------|
+| Svelte / JS のみ変更 | `make build` |
+| Go のロジック（ハンドラー以外）を変更 | `make build` |
+| Go のハンドラーメソッド・Input/Output 構造体を変更 | `make build-with-bindings` |
+| ビルドして即確認したい | `make restart` |
+
+### 内部の動作
+
+- `make build` = Docker でフロントエンドビルド → `wails build -skipbindings -s`
+- `make build-with-bindings` = Docker でフロントエンドビルド → `wails build -s`（TypeScript バインディング再生成）
+- `make run` = バイナリを直接起動してバックグラウンドで実行
+- Wails は `$(HOME)/go/bin/wails` のフルパスで呼び出す（PATH 不要）
 
 ---
 

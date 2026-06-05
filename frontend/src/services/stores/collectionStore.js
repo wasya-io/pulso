@@ -61,6 +61,8 @@ function createCollectionStore() {
         console.log('[collectionStore] loadCollection result:', result);
         
         const collection = result.collection || result.Collection;
+        console.log('[collectionStore] loadCollection parsed:', collection?.id,
+          'nodes count:', collection?.nodes?.length ?? 0);
         update(state => ({
           ...state,
           currentCollection: collection,
@@ -109,6 +111,23 @@ function createCollectionStore() {
           loading: false,
           error: error.message,
         }));
+        throw error;
+      }
+    },
+
+    /**
+     * ノードを削除する
+     * @param {string} collectionID - コレクション ID
+     * @param {string} nodeID - ノード ID
+     */
+    async deleteNode(collectionID, nodeID) {
+      update(state => ({ ...state, loading: true, error: null }));
+      try {
+        await collectionAPI.deleteNode(collectionID, nodeID);
+        await this.loadCollection(collectionID);
+      } catch (error) {
+        console.error('[collectionStore] deleteNode error:', error);
+        update(state => ({ ...state, loading: false, error: error.message }));
         throw error;
       }
     },
@@ -223,6 +242,13 @@ function createCollectionStore() {
         }));
         throw error;
       }
+    },
+
+    /**
+     * 現在のコレクションをクリアする（ツリーを折りたたむ）
+     */
+    clearCurrentCollection() {
+      update(state => ({ ...state, currentCollection: null }));
     },
 
     /**

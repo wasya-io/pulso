@@ -6,6 +6,7 @@
   import Input from '../common/Input.svelte';
   import Dropdown from '../common/Dropdown.svelte';
   import Button from '../common/Button.svelte';
+  import { getCollection } from '../../api/collection.js';
 
   export let isOpen = false;
   export let onClose = () => {};
@@ -14,30 +15,38 @@
   export let currentCollection = null;
 
   let name = '';
-  let selectedCollectionId = currentCollection?.id || currentCollection?.ID || '';
+  let selectedCollectionId = currentCollection?.id || '';
   let selectedParentId = '';
+  let loadedCollection = null;  // 選択中コレクションの詳細（ノードツリー付き）
+  let folderLoading = false;
 
-  // collections が変更されたら selectedCollectionId を更新
+  // collections が変更されたら selectedCollectionId を初期化
   $: if (collections.length > 0 && !selectedCollectionId) {
-    selectedCollectionId = collections[0].id || collections[0].ID;
+    selectedCollectionId = collections[0].id;
   }
 
-  // selectedCollectionId が変更されたら selectedParentId をリセット
+  // selectedCollectionId が変わったらフォルダ一覧を再取得
   $: if (selectedCollectionId) {
     selectedParentId = '';
+    loadFolders(selectedCollectionId);
+  }
+
+  async function loadFolders(collectionId) {
+    folderLoading = true;
+    try {
+      const result = await getCollection(collectionId);
+      loadedCollection = result.collection;
+    } catch (error) {
+      console.error('[SaveRequestModal] Failed to load collection:', error);
+      loadedCollection = null;
+    } finally {
+      folderLoading = false;
+    }
   }
 
   function handleSubmit() {
-    if (!name.trim()) {
-      alert('リクエスト名を入力してください');
-      return;
-    }
-
-    if (!selectedCollectionId) {
-      alert('コレクションを選択してください');
-      return;
-    }
-
+    if (!name.trim()) return;
+    if (!selectedCollectionId) return;
     onSubmit(name.trim(), selectedCollectionId, selectedParentId);
     name = '';
     selectedParentId = '';
@@ -49,53 +58,32 @@
     onClose();
   }
 
-  function getCollectionOptions() {
-    return collections.map(col => ({
-      label: col.name || col.Name || 'Unnamed',
-      value: col.id || col.ID
-    }));
-  }
+  $: collectionOptions = collections.map(col => ({
+    label: col.name || 'Unnamed',
+    value: col.id,
+  }));
 
-  function getFolderOptions() {
-    if (!selectedCollectionId) return [];
+  $: folderOptions = (() => {
+    const options = [{ label: 'Root', value: '' }];
+    if (!loadedCollection) return options;
 
-    const collection = collections.find(
-      col => (col.id || col.ID) === selectedCollectionId
-    );
-
-    if (!collection) return [{ label: 'Root', value: '' }];
-
-    // ツリーからフォルダを抽出
-    const folders = [{ label: 'Root', value: '' }];
-    
     function extractFolders(nodes, prefix = '') {
       if (!nodes) return;
-      nodes.forEach(node => {
-        const nodeId = node.id || node.ID;
-        const nodeName = node.name || node.Name || 'Unnamed';
-        const nodeType = node.type || node.Type;
-        
-        if (nodeType === 'folder') {
-          folders.push({
-            label: prefix + nodeName,
-            value: nodeId
-          });
-          
-          if (node.children || node.Children) {
-            extractFolders(node.children || node.Children, prefix + nodeName + ' / ');
-          }
+      for (const node of nodes) {
+        if (node.type === 'folder') {
+          options.push({ label: prefix + node.name, value: node.id });
+          extractFolders(node.children, prefix + node.name + ' / ');
         }
-      });
+      }
     }
 
-    extractFolders(collection.nodes || collection.Nodes);
-
-    return folders;
-  }
+    extractFolders(loadedCollection.nodes);
+    return options;
+  })();
 </script>
 
 <Modal {isOpen} title="Save Request" {onClose}>
-  <form on:submit|preventDefault={handleSubmit}>
+  <div class="form-body">
     <div class="form-group">
       <label for="request-name">Request Name</label>
       <Input
@@ -110,7 +98,7 @@
       <label for="collection">Collection</label>
       <Dropdown
         id="collection"
-        options={getCollectionOptions()}
+        options={collectionOptions}
         bind:value={selectedCollectionId}
         placeholder="Select collection"
       />
@@ -120,9 +108,10 @@
       <label for="folder">Folder (Optional)</label>
       <Dropdown
         id="folder"
-        options={getFolderOptions()}
+        options={folderOptions}
         bind:value={selectedParentId}
-        placeholder="Select folder or leave as Root"
+        placeholder={folderLoading ? 'Loading...' : 'Select folder or leave as Root'}
+        disabled={folderLoading}
       />
     </div>
 
@@ -130,14 +119,19 @@
       <Button variant="secondary" type="button" on:click={handleCancel}>
         Cancel
       </Button>
-      <Button variant="primary" type="submit">
+      <Button variant="primary" type="button" on:click={handleSubmit}>
         Save
       </Button>
     </div>
-  </form>
+  </div>
 </Modal>
 
 <style>
+  .form-body {
+    display: flex;
+    flex-direction: column;
+  }
+
   .form-group {
     margin-bottom: 1rem;
   }

@@ -48,6 +48,16 @@ export async function createFolder(collectionID, parentID, name) {
 }
 
 /**
+ * ノードを削除する
+ * @param {string} collectionID - コレクション ID
+ * @param {string} nodeID - ノード ID
+ * @returns {Promise<object>} 結果
+ */
+export async function deleteNode(collectionID, nodeID) {
+  return handleError(() => collectionHandler.DeleteNode(collectionID, nodeID));
+}
+
+/**
  * ノードを移動する
  * @param {string} collectionID - コレクション ID
  * @param {string} nodeID - ノード ID

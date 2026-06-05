@@ -4,6 +4,7 @@ import (
 	"api-client/internal/application/command"
 	"api-client/internal/application/query"
 	"context"
+	"log"
 )
 
 // CollectionHandler はコレクション関連の Wails バインディングを提供する
@@ -32,11 +33,18 @@ func (h *CollectionHandler) CreateCollection(name string) command.CreateCollecti
 
 // CreateFolder はフォルダを作成する
 func (h *CollectionHandler) CreateFolder(collectionID string, parentID string, name string) command.CreateFolderOutput {
-	return h.commands.CreateFolder(context.Background(), command.CreateFolderInput{
+	log.Printf("[CollectionHandler] CreateFolder called: collectionID=%s, parentID=%q, name=%s", collectionID, parentID, name)
+	result := h.commands.CreateFolder(context.Background(), command.CreateFolderInput{
 		CollectionID: collectionID,
 		ParentID:     parentID,
 		Name:         name,
 	})
+	if result.Error != nil {
+		log.Printf("[CollectionHandler] CreateFolder error: %+v", result.Error)
+	} else {
+		log.Printf("[CollectionHandler] CreateFolder success: nodeID=%s", result.Node.ID)
+	}
+	return result
 }
 
 // MoveNode はノードを移動する
@@ -69,11 +77,34 @@ func (h *CollectionHandler) SaveRequest(input command.SaveRequestInput) command.
 	return h.commands.SaveRequest(context.Background(), input)
 }
 
+// DeleteNode はコレクション内のノードを削除する
+func (h *CollectionHandler) DeleteNode(collectionID string, nodeID string) command.DeleteNodeOutput {
+	log.Printf("[CollectionHandler] DeleteNode called: collectionID=%s, nodeID=%s", collectionID, nodeID)
+	result := h.commands.DeleteNode(context.Background(), command.DeleteNodeInput{
+		CollectionID: collectionID,
+		NodeID:       nodeID,
+	})
+	if result.Error != nil {
+		log.Printf("[CollectionHandler] DeleteNode error: %+v", result.Error)
+	} else {
+		log.Printf("[CollectionHandler] DeleteNode success")
+	}
+	return result
+}
+
 // GetCollection はコレクションを取得する
 func (h *CollectionHandler) GetCollection(collectionID string) query.GetCollectionOutput {
-	return h.queries.GetCollection(context.Background(), query.GetCollectionInput{
+	log.Printf("[CollectionHandler] GetCollection called: collectionID=%s", collectionID)
+	result := h.queries.GetCollection(context.Background(), query.GetCollectionInput{
 		CollectionID: collectionID,
 	})
+	if result.Error != nil {
+		log.Printf("[CollectionHandler] GetCollection error: %+v", result.Error)
+	} else if result.Collection != nil {
+		log.Printf("[CollectionHandler] GetCollection success: name=%s, nodeCount=%d",
+			result.Collection.Name, len(result.Collection.RootNodes))
+	}
+	return result
 }
 
 // ListCollections はコレクション一覧を取得する
