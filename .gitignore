@@ -12,3 +12,7 @@ frontend/wailsjs/go/main/App.d.ts
 *.swp
 *.swo
 .DS_Store
+
+# Runtime data (コレクション・環境変数JSONは実行時データのためコミット対象外)
+collections/*.json
+environments/*.json
