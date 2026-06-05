@@ -26,7 +26,10 @@ type App struct {
 
 // NewApp creates a new App application struct
 func NewApp() *App {
-	return &App{}
+	app := &App{}
+	// DI ワイヤリングを NewApp 内で実行（Bind 評価前に Handler を初期化）
+	app.wireHandlers()
+	return app
 }
 
 // startup is called when the app starts. The context is saved
@@ -34,23 +37,12 @@ func NewApp() *App {
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
 
-	// SQLite 接続とマイグレーション
-	if err := a.initializeDatabase(); err != nil {
-		log.Fatalf("Failed to initialize database: %v", err)
-	}
-
-	// DI ワイヤリング
-	a.wireHandlers()
+	// SQLite 接続とマイグレーションは NewApp で既に実行済み
 }
 
-// initializeDatabase は SQLite 接続とマイグレーションを実行する
+// initializeDatabase は SQLite 接続とマイグレーションを実行する（削除予定）
 func (a *App) initializeDatabase() error {
-	// SQLite 接続は各リポジトリで必要になるため、ここでグローバル接続を作成
-	// （実際には各リポジトリが Connection を共有する）
-	_, err := sqlite.NewConnection("")
-	if err != nil {
-		return err
-	}
+	// SQLite 接続は wireHandlers で既に実行されている
 	return nil
 }
 
