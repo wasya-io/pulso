@@ -385,24 +385,6 @@
     </div>
   </div>
 
-  <!-- 一時的なデバッグパネル -->
-  {#if true}
-    <div style="position: fixed; bottom: 10px; right: 10px; background: rgba(0, 0, 0, 0.9); color: #0f0; padding: 12px; font-family: 'Courier New', monospace; font-size: 11px; max-width: 450px; max-height: 300px; overflow: auto; z-index: 99999; border: 2px solid #0f0; border-radius: 4px; box-shadow: 0 4px 8px rgba(0,0,0,0.5);">
-      <div style="color: #ff0; font-weight: bold; margin-bottom: 8px; border-bottom: 1px solid #0f0; padding-bottom: 4px;">🐛 Debug Panel</div>
-      <div style="font-size: 10px; color: #888; margin-bottom: 8px;">Press 'Cmd+D' to toggle (not implemented)</div>
-      <div><strong>Response:</strong> {response ? 'Present' : 'None'}</div>
-      <div><strong>Loading:</strong> {loading}</div>
-      <div><strong>Method:</strong> {method}</div>
-      <div><strong>URL:</strong> {url}</div>
-      {#if response}
-        <div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid #333;">
-          <strong>Status:</strong> {response.statusCode || 'N/A'}<br/>
-          <strong>Body Length:</strong> {response.body?.length || 0}
-        </div>
-      {/if}
-    </div>
-  {/if}
-
   <main class="main-content">
     <header class="app-header">
       <h1>API Client</h1>
@@ -472,13 +454,14 @@
     display: flex;
     height: 100vh;
     overflow: hidden;
+    background: var(--color-bg);
   }
 
   .sidebar-container {
-    width: 300px;
+    width: 280px;
     height: 100vh;
-    background: #252525;
-    border-right: 1px solid #3a3a3a;
+    background: var(--color-surface);
+    border-right: 1px solid var(--color-border);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -486,33 +469,32 @@
 
   .sidebar-tabs {
     display: flex;
-    border-bottom: 1px solid #3a3a3a;
-    background: #2a2a2a;
+    border-bottom: 1px solid var(--color-border);
     flex-shrink: 0;
   }
 
   .sidebar-tab {
     flex: 1;
-    padding: 0.75rem 1rem;
+    padding: 0.625rem 1rem;
     border: none;
     background: none;
-    color: #999;
-    font-size: 0.875rem;
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
     font-weight: 500;
+    font-family: inherit;
     cursor: pointer;
     border-bottom: 2px solid transparent;
-    transition: all 0.2s;
+    transition: all 0.15s;
   }
 
   .sidebar-tab:hover {
-    color: #e0e0e0;
-    background: #2d2d2d;
+    color: var(--color-text);
+    background: var(--color-surface-2);
   }
 
   .sidebar-tab.active {
-    color: #6366f1;
-    border-bottom-color: #6366f1;
-    background: #252525;
+    color: var(--color-accent);
+    border-bottom-color: var(--color-accent);
   }
 
   .sidebar-tab-content {
@@ -527,17 +509,19 @@
     flex-direction: column;
     overflow-y: auto;
     padding: 1rem;
+    background: var(--color-bg);
   }
 
   .app-header h1 {
-    font-size: 1.25rem;
+    font-size: 1rem;
     font-weight: 600;
-    color: #e0e0e0;
+    color: var(--color-text-muted);
     margin: 0 0 1rem 0;
+    letter-spacing: 0.02em;
   }
 
   .request-section {
-    border: 1px solid #3a3a3a;
+    border: 1px solid var(--color-border);
     border-radius: 8px;
     overflow: hidden;
     margin-bottom: 1rem;

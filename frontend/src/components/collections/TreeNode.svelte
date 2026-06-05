@@ -1,4 +1,5 @@
 <script>
+  import { Folder, FolderOpen, FileText, ChevronRight, ChevronDown, FolderPlus, Trash2 } from 'lucide-svelte';
   import ContextMenu from '../common/ContextMenu.svelte';
   import ConfirmDialog from '../common/ConfirmDialog.svelte';
   import { collectionStore } from '../../services/stores/collectionStore.js';
@@ -51,34 +52,56 @@
 
   $: contextMenuItems = node.type === 'folder'
     ? [
-        { label: 'サブフォルダを作成', icon: '📁', action: () => { showContextMenu = false; onAddFolder(node.id); } },
-        { label: '削除', icon: '🗑️', danger: true, action: handleDeleteRequest },
+        { label: 'サブフォルダを作成', icon: 'folder-plus', action: () => { showContextMenu = false; onAddFolder(node.id); } },
+        { label: '削除', icon: 'trash', danger: true, action: handleDeleteRequest },
       ]
     : [
-        { label: '削除', icon: '🗑️', danger: true, action: handleDeleteRequest },
+        { label: '削除', icon: 'trash', danger: true, action: handleDeleteRequest },
       ];
 
-  $: indent = level * 16;
+  $: indent = level * 14;
   $: hasChildren = node.children && node.children.length > 0;
-  $: icon = node.type === 'folder' ? (expanded ? '📂' : '📁') : '📄';
   $: confirmMessage = node.type === 'folder'
     ? `フォルダ「${node.name}」を削除しますか？\n中のリクエストもすべて削除されます。`
     : `リクエスト「${node.name}」を削除しますか？`;
 </script>
 
 <div class="node">
-  <div 
-    class="node-content"
-    class:folder={node.type === 'folder'}
-    class:request={node.type === 'request'}
-    style="padding-left: {indent + 12}px"
+  <div
+    class="node-row"
+    class:is-folder={node.type === 'folder'}
+    class:is-request={node.type === 'request'}
+    style="padding-left: {indent + 8}px"
     on:click={handleClick}
     on:keydown={(e) => e.key === 'Enter' && handleClick()}
     on:contextmenu={handleContextMenu}
     role="button"
     tabindex="0"
   >
-    <span class="node-icon">{icon}</span>
+    <!-- 展開インジケーター（フォルダのみ） -->
+    <span class="chevron">
+      {#if node.type === 'folder'}
+        {#if expanded}
+          <ChevronDown size={12} />
+        {:else}
+          <ChevronRight size={12} />
+        {/if}
+      {/if}
+    </span>
+
+    <!-- アイコン -->
+    <span class="node-icon" class:folder-icon={node.type === 'folder'} class:request-icon={node.type === 'request'}>
+      {#if node.type === 'folder'}
+        {#if expanded}
+          <FolderOpen size={14} />
+        {:else}
+          <Folder size={14} />
+        {/if}
+      {:else}
+        <FileText size={14} />
+      {/if}
+    </span>
+
     <span class="node-name">{node.name}</span>
   </div>
 
@@ -114,36 +137,69 @@
 />
 
 <style>
-  .node-content {
+  .node-row {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.5rem 1rem;
+    gap: 4px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    padding-right: 8px;
     cursor: pointer;
-    transition: background 0.2s;
+    border-radius: 4px;
+    margin: 1px 4px;
+    transition: background 0.15s;
     user-select: none;
+    min-height: 28px;
   }
 
-  .node-content:hover {
-    background: #2a2a2a;
+  .node-row:hover {
+    background: var(--color-surface-3);
   }
 
-  .node-content.request:hover {
-    background: #3a3a3a;
+  .node-row:focus-visible {
+    outline: 1px solid var(--color-accent);
+    outline-offset: -1px;
+  }
+
+  .chevron {
+    width: 14px;
+    height: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--color-text-dim);
   }
 
   .node-icon {
-    font-size: 0.875rem;
+    width: 16px;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     flex-shrink: 0;
+  }
+
+  .folder-icon {
+    color: #f59e0b;
+  }
+
+  .request-icon {
+    color: var(--color-text-muted);
   }
 
   .node-name {
     flex: 1;
-    font-size: 0.875rem;
-    color: #e0e0e0;
+    font-size: 0.8125rem;
+    color: var(--color-text);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-weight: 400;
+  }
+
+  .is-request .node-name {
+    color: var(--color-text-muted);
   }
 
   .node-children {

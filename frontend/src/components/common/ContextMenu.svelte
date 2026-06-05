@@ -1,8 +1,10 @@
 <script>
+  import { FolderPlus, Trash2 } from 'lucide-svelte';
+
   /**
    * 右クリックで表示する汎用コンテキストメニュー。
    *
-   * items: Array<{ label: string, icon?: string, danger?: boolean, action: () => void }>
+   * items: Array<{ label: string, icon?: 'folder-plus'|'trash', danger?: boolean, action: () => void }>
    */
   export let isOpen = false;
   export let x = 0;
@@ -12,16 +14,12 @@
 
   let menuElement;
 
-  // メニューが画面外にはみ出さないように位置を補正する
-  $: adjustedX = clampPosition(x, menuElement?.offsetWidth || 0, typeof window !== 'undefined' ? window.innerWidth : 0);
-  $: adjustedY = clampPosition(y, menuElement?.offsetHeight || 0, typeof window !== 'undefined' ? window.innerHeight : 0);
+  $: adjustedX = clamp(x, menuElement?.offsetWidth || 160, typeof window !== 'undefined' ? window.innerWidth : 9999);
+  $: adjustedY = clamp(y, menuElement?.offsetHeight || 80, typeof window !== 'undefined' ? window.innerHeight : 9999);
 
-  function clampPosition(pos, size, max) {
+  function clamp(pos, size, max) {
     if (!max || !size) return pos;
-    if (pos + size > max) {
-      return Math.max(0, max - size - 4);
-    }
-    return pos;
+    return pos + size > max ? Math.max(0, max - size - 4) : pos;
   }
 
   function handleItemClick(item) {
@@ -29,30 +27,21 @@
     item.action();
   }
 
-  // メニュー外をクリック（または別の場所を右クリック）したら閉じる
   function clickOutside(node) {
     const handle = (event) => {
-      if (node && !node.contains(event.target)) {
-        onClose();
-      }
+      if (node && !node.contains(event.target)) onClose();
     };
-
-    // mousedown / contextmenu の両方を捕捉して確実に閉じる
+    const handleKey = (event) => {
+      if (event.key === 'Escape') onClose();
+    };
     document.addEventListener('mousedown', handle, true);
     document.addEventListener('contextmenu', handle, true);
-
-    const handleKeydown = (event) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    document.addEventListener('keydown', handleKeydown, true);
-
+    document.addEventListener('keydown', handleKey, true);
     return {
       destroy() {
         document.removeEventListener('mousedown', handle, true);
         document.removeEventListener('contextmenu', handle, true);
-        document.removeEventListener('keydown', handleKeydown, true);
+        document.removeEventListener('keydown', handleKey, true);
       }
     };
   }
@@ -74,9 +63,13 @@
         role="menuitem"
         type="button"
       >
-        {#if item.icon}
-          <span class="item-icon">{item.icon}</span>
-        {/if}
+        <span class="item-icon">
+          {#if item.icon === 'folder-plus'}
+            <FolderPlus size={13} />
+          {:else if item.icon === 'trash'}
+            <Trash2 size={13} />
+          {/if}
+        </span>
         <span class="item-label">{item.label}</span>
       </button>
     {/each}
@@ -86,48 +79,52 @@
 <style>
   .context-menu {
     position: fixed;
-    min-width: 180px;
-    background: #1e1e1e;
-    border: 1px solid #3a3a3a;
+    min-width: 172px;
+    background: var(--color-surface-2);
+    border: 1px solid var(--color-border-2);
     border-radius: 6px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-    padding: 0.25rem;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    padding: 3px;
     z-index: 1000;
   }
 
   .context-menu-item {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 8px;
     width: 100%;
-    padding: 0.5rem 0.75rem;
+    padding: 6px 10px;
     border: none;
     background: none;
-    color: #e0e0e0;
-    font-size: 0.875rem;
+    color: var(--color-text);
+    font-size: 0.8125rem;
+    font-family: inherit;
     text-align: left;
     cursor: pointer;
     border-radius: 4px;
-    transition: background 0.15s;
+    transition: background 0.12s;
   }
 
   .context-menu-item:hover {
-    background: #2a2a2a;
+    background: var(--color-surface-3);
   }
 
   .context-menu-item.danger {
-    color: #ef4444;
+    color: #f87171;
   }
 
   .context-menu-item.danger:hover {
-    background: rgba(239, 68, 68, 0.12);
+    background: rgba(239, 68, 68, 0.1);
   }
 
   .item-icon {
-    font-size: 0.875rem;
-    width: 1.25rem;
-    text-align: center;
+    width: 16px;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     flex-shrink: 0;
+    opacity: 0.8;
   }
 
   .item-label {

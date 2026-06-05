@@ -258,20 +258,22 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 1rem;
-    border-bottom: 1px solid #3a3a3a;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--color-border);
   }
 
   .sidebar-header h2 {
     margin: 0;
-    font-size: 1rem;
+    font-size: 0.75rem;
     font-weight: 600;
-    color: #e0e0e0;
+    color: var(--color-text-muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
   }
 
   .collection-list {
-    border-bottom: 1px solid #3a3a3a;
-    max-height: 200px;
+    border-bottom: 1px solid var(--color-border);
+    max-height: 220px;
     overflow-y: auto;
   }
 
@@ -279,70 +281,52 @@
   .empty {
     padding: 1rem;
     text-align: center;
-    color: #999;
-    font-size: 0.875rem;
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
   }
 
   .empty .hint {
     font-size: 0.75rem;
-    color: #666;
-    margin-top: 0.5rem;
+    color: var(--color-text-dim);
+    margin-top: 0.375rem;
   }
 
   .collection-item {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    padding: 0.75rem 1rem;
+    padding: 6px 12px;
     cursor: pointer;
-    transition: background 0.2s;
-    border-bottom: 1px solid #2a2a2a;
+    transition: background 0.12s;
+    border-left: 2px solid transparent;
   }
 
   .collection-item:hover {
-    background: #2a2a2a;
+    background: var(--color-surface-3);
   }
 
   .collection-item.active {
-    background: #3a3a3a;
-    border-left: 3px solid #6366f1;
+    background: var(--color-accent-dim);
+    border-left-color: var(--color-accent);
   }
 
   .collection-name {
     flex: 1;
-    font-size: 0.875rem;
-    color: #e0e0e0;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--color-text);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     cursor: pointer;
   }
 
+  .collection-item.active .collection-name {
+    color: #a5b4fc;
+  }
+
   .tree-container {
     flex: 1;
     overflow-y: auto;
-    padding: 0.5rem 0;
-  }
-
-  /* スクロールバーのスタイル */
-  .collection-list::-webkit-scrollbar,
-  .tree-container::-webkit-scrollbar {
-    width: 8px;
-  }
-
-  .collection-list::-webkit-scrollbar-track,
-  .tree-container::-webkit-scrollbar-track {
-    background: #1e1e1e;
-  }
-
-  .collection-list::-webkit-scrollbar-thumb,
-  .tree-container::-webkit-scrollbar-thumb {
-    background: #3a3a3a;
-    border-radius: 4px;
-  }
-
-  .collection-list::-webkit-scrollbar-thumb:hover,
-  .tree-container::-webkit-scrollbar-thumb:hover {
-    background: #4a4a4a;
+    padding: 4px 0;
   }
 </style>

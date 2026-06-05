@@ -1,3 +1,64 @@
+/* Inter フォント（セルフホスト） */
+@font-face {
+  font-family: 'Inter';
+  src: url('./assets/fonts/Inter-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('./assets/fonts/Inter-Medium.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('./assets/fonts/Inter-SemiBold.ttf') format('truetype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* カラーデザイントークン */
+:root {
+  /* ベース */
+  --color-bg:          #0f1117;
+  --color-surface:     #161b22;
+  --color-surface-2:   #1e2430;
+  --color-surface-3:   #252d3a;
+  --color-border:      #2a3441;
+  --color-border-2:    #364152;
+
+  /* テキスト */
+  --color-text:        #e2e8f0;
+  --color-text-muted:  #8b949e;
+  --color-text-dim:    #4a5568;
+
+  /* アクセント */
+  --color-accent:      #6366f1;
+  --color-accent-hover:#4f46e5;
+  --color-accent-dim:  rgba(99, 102, 241, 0.12);
+
+  /* HTTP メソッドカラー */
+  --method-get:        #22c55e;
+  --method-post:       #f59e0b;
+  --method-put:        #3b82f6;
+  --method-patch:      #8b5cf6;
+  --method-delete:     #ef4444;
+  --method-head:       #64748b;
+  --method-options:    #64748b;
+
+  /* ステータスコードカラー */
+  --status-2xx:        #22c55e;
+  --status-3xx:        #f59e0b;
+  --status-4xx:        #f87171;
+  --status-5xx:        #ef4444;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -5,14 +66,35 @@
 html, body {
   margin: 0;
   padding: 0;
-  background-color: #1a1a1a;
-  color: #e0e0e0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  font-size: 14px;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 13px;
   line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 #app {
   height: 100vh;
   overflow-y: auto;
+}
+
+/* スクロールバー統一 */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-2);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-dim);
 }

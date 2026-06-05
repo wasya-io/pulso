@@ -61,12 +61,24 @@
   function setActiveTab(tab) {
     activeTab = tab;
   }
+
+  // メソッドごとのカラークラス
+  const methodColors = {
+    GET:     'method-get',
+    POST:    'method-post',
+    PUT:     'method-put',
+    PATCH:   'method-patch',
+    DELETE:  'method-delete',
+    HEAD:    'method-head',
+    OPTIONS: 'method-options',
+  };
+  $: methodClass = methodColors[method] || 'method-get';
 </script>
 
 <div class="request-editor">
   <!-- URL バー -->
   <div class="request-bar">
-    <select bind:value={method} on:change={handleMethodChange} class="method-select" disabled={loading}>
+    <select bind:value={method} on:change={handleMethodChange} class="method-select method-badge {methodClass}" disabled={loading}>
       {#each methods as m}
         <option value={m}>{m}</option>
       {/each}
@@ -218,48 +230,64 @@
 
   .method-select {
     padding: 0.5rem 0.75rem;
-    border: 1px solid #3a3a3a;
+    border: 1px solid var(--color-border, #3a3a3a);
     border-radius: 6px;
-    background: #2a2a2a;
-    color: #e0e0e0;
-    font-weight: 600;
-    font-size: 0.875rem;
+    background: var(--color-surface-2, #2a2a2a);
+    font-weight: 700;
+    font-size: 0.75rem;
+    font-family: inherit;
     cursor: pointer;
+    letter-spacing: 0.04em;
+    min-width: 80px;
+    appearance: none;
+    -webkit-appearance: none;
+    text-align: center;
   }
+
+  /* メソッドカラー */
+  .method-badge.method-get    { color: var(--method-get,     #22c55e); border-color: var(--method-get,     #22c55e); background: rgba(34, 197, 94, 0.08); }
+  .method-badge.method-post   { color: var(--method-post,    #f59e0b); border-color: var(--method-post,    #f59e0b); background: rgba(245,158, 11, 0.08); }
+  .method-badge.method-put    { color: var(--method-put,     #3b82f6); border-color: var(--method-put,     #3b82f6); background: rgba(59,130,246, 0.08); }
+  .method-badge.method-patch  { color: var(--method-patch,   #8b5cf6); border-color: var(--method-patch,   #8b5cf6); background: rgba(139, 92,246, 0.08); }
+  .method-badge.method-delete { color: var(--method-delete,  #ef4444); border-color: var(--method-delete,  #ef4444); background: rgba(239, 68, 68, 0.08); }
+  .method-badge.method-head,
+  .method-badge.method-options { color: var(--color-text-muted, #8b949e); }
 
   .url-input {
     flex: 1;
     padding: 0.5rem 0.75rem;
-    border: 1px solid #3a3a3a;
+    border: 1px solid var(--color-border, #3a3a3a);
     border-radius: 6px;
-    background: #2a2a2a;
-    color: #e0e0e0;
+    background: var(--color-surface-2, #2a2a2a);
+    color: var(--color-text, #e0e0e0);
     font-size: 0.875rem;
+    font-family: inherit;
     outline: none;
-    transition: border-color 0.2s;
+    transition: border-color 0.15s;
   }
 
   .url-input:focus {
-    border-color: #6366f1;
+    border-color: var(--color-accent, #6366f1);
   }
 
   .send-btn {
     padding: 0.5rem 1.25rem;
     border: none;
     border-radius: 6px;
-    background: #6366f1;
+    background: var(--color-accent, #6366f1);
     color: white;
     font-weight: 600;
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
+    font-family: inherit;
     cursor: pointer;
-    transition: background 0.2s;
+    transition: background 0.15s;
     display: flex;
     align-items: center;
     gap: 0.5rem;
   }
 
   .send-btn:hover:not(:disabled) {
-    background: #4f46e5;
+    background: var(--color-accent-hover, #4f46e5);
   }
 
   .send-btn:disabled {

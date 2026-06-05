@@ -40,6 +40,12 @@
     }
   }
 
+  function getMethodClass(method) {
+    const m = (method || '').toUpperCase();
+    const map = { GET: 'method-get', POST: 'method-post', PUT: 'method-put', PATCH: 'method-patch', DELETE: 'method-delete' };
+    return map[m] || 'method-other';
+  }
+
   function getStatusClass(statusCode) {
     if (!statusCode) return '';
     if (statusCode >= 200 && statusCode < 300) return 'success';
@@ -73,7 +79,7 @@
         {#each recentEntries as entry (entry.id)}
           <div class="history-item" on:click={() => handleSelectEntry(entry)}>
             <div class="item-header">
-              <span class="method">{formatMethod(entry.method)}</span>
+              <span class="method {getMethodClass(entry.method)}">{formatMethod(entry.method)}</span>
               <span class="status {getStatusClass(entry.statusCode)}">
                 {formatStatusCode(entry.statusCode)}
               </span>
@@ -170,9 +176,18 @@
   }
 
   .method {
-    font-weight: 600;
-    color: #64b5f6;
+    font-weight: 700;
+    font-size: 0.6875rem;
+    letter-spacing: 0.04em;
+    padding: 1px 5px;
+    border-radius: 3px;
   }
+  .method-get    { color: var(--method-get,    #22c55e); background: rgba(34,197,94,0.1); }
+  .method-post   { color: var(--method-post,   #f59e0b); background: rgba(245,158,11,0.1); }
+  .method-put    { color: var(--method-put,    #3b82f6); background: rgba(59,130,246,0.1); }
+  .method-patch  { color: var(--method-patch,  #8b5cf6); background: rgba(139,92,246,0.1); }
+  .method-delete { color: var(--method-delete, #ef4444); background: rgba(239,68,68,0.1); }
+  .method-other  { color: var(--color-text-muted, #8b949e); }
 
   .status {
     font-weight: 600;
