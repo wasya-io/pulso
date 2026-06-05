@@ -3,6 +3,7 @@ package presentation
 import (
 	"api-client/internal/application/command"
 	"context"
+	"log"
 )
 
 // RequestHandler はリクエスト関連の Wails バインディングを提供する
@@ -19,7 +20,16 @@ func NewRequestHandler(commands *command.RequestCommands) *RequestHandler {
 
 // SendRequest はリクエストを送信する
 func (h *RequestHandler) SendRequest(input command.SendRequestInput) command.SendRequestOutput {
-	return h.commands.SendRequest(context.Background(), input)
+	log.Printf("SendRequest called: CollectionID=%s, NodeID=%s, Method=%s, URL=%s", 
+		input.CollectionID, input.NodeID, input.Request.Method, input.Request.URL)
+	result := h.commands.SendRequest(context.Background(), input)
+	if result.Response != nil {
+		log.Printf("SendRequest result: StatusCode=%d, BodyLen=%d, Body=%s", 
+			result.Response.StatusCode, len(result.Response.Body), string(result.Response.Body))
+	} else {
+		log.Printf("SendRequest result: Error=%v, Response=nil", result.Error)
+	}
+	return result
 }
 
 // GenerateCurl は curl コマンドを生成する

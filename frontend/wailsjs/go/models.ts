@@ -1533,6 +1533,7 @@ export namespace service {
 	    StatusCode: number;
 	    Headers: Record<string, string>;
 	    Body: number[];
+	    BodyString: string;
 	    DurationMs: number;
 	
 	    static createFrom(source: any = {}) {
@@ -1544,6 +1545,7 @@ export namespace service {
 	        this.StatusCode = source["StatusCode"];
 	        this.Headers = source["Headers"];
 	        this.Body = source["Body"];
+	        this.BodyString = source["BodyString"];
 	        this.DurationMs = source["DurationMs"];
 	    }
 	}

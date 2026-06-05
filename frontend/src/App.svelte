@@ -1,5 +1,5 @@
 <script>
-  import {SendRequest} from '../wailsjs/go/main/App.js'
+  import { sendRequest as sendRequestAPI } from './api/request.js'
 
   let method = 'GET'
   let url = 'https://httpbin.org/get'
@@ -10,14 +10,67 @@
   const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
 
   async function sendRequest() {
+    console.log('sendRequest called')
     loading = true
     response = null
     try {
-      response = await SendRequest(method, url, requestBody)
+      // シンプルなリクエスト用に Request オブジェクトを構築
+      const request = {
+        ID: '',
+        Name: 'Quick Request',
+        Method: method,
+        URL: url,
+        Headers: [],
+        Body: requestBody ? {
+          Type: 'raw',
+          Content: requestBody
+        } : null,
+        Auth: null,
+        PreRequestRefs: [],
+        ExtractionRules: [],
+        Assertions: [],
+        Variables: [],
+        Timeout: 30000
+      }
+
+      const input = {
+        CollectionID: '',
+        NodeID: '',
+        Request: request
+      }
+      
+      console.log('Calling sendRequestAPI with:', input)
+      const result = await sendRequestAPI(input)
+      console.log('Result received:', result)
+      
+      if (result.error) {
+        console.error('Error in result:', result.error)
+        response = { error: result.error.message || result.error.Message || 'Unknown error' }
+      } else if (result.response) {
+        console.log('Success! Response:', result.response)
+        // Wails バインディングは大文字のフィールド名を使用
+        const resp = result.response
+        console.log('BodyString:', resp.BodyString)
+        console.log('Body array:', resp.Body)
+        
+        response = {
+          statusCode: resp.StatusCode,
+          status: `${resp.StatusCode}`,
+          body: resp.BodyString || '',  // BodyString を使用
+          headers: JSON.stringify(resp.Headers, null, 2),
+          duration: resp.DurationMs
+        }
+        console.log('Final response object:', response)
+      } else {
+        console.log('No response or error in result')
+        response = { error: 'No response received' }
+      }
     } catch (err) {
+      console.error('Exception caught:', err)
       response = { error: err.toString() }
     } finally {
       loading = false
+      console.log('Final response:', response)
     }
   }
 

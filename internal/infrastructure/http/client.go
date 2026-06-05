@@ -99,6 +99,7 @@ func (c *Client) Do(ctx context.Context, req *service.HTTPRequest) (*service.HTT
 		StatusCode: httpResp.StatusCode,
 		Headers:    headers,
 		Body:       bodyBytes,
+		BodyString: string(bodyBytes), // Wails バインディング用に文字列も提供
 		DurationMs: durationMs,
 	}, nil
 }

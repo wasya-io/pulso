@@ -54,11 +54,26 @@ type SendRequestOutput struct {
 
 // SendRequest はリクエストを送信し、履歴に保存する
 func (c *RequestCommands) SendRequest(ctx context.Context, input SendRequestInput) SendRequestOutput {
-	// ResolveContext を構築
-	resolveCtx, err := c.buildResolveContext(ctx, input.CollectionID, input.NodeID)
-	if err != nil {
-		return SendRequestOutput{
-			Error: err,
+	// CollectionID と NodeID が空の場合はクイックリクエストとして処理
+	var resolveCtx service.ResolveContext
+	var err *model.AppError
+
+	if input.CollectionID == "" && input.NodeID == "" {
+		// クイックリクエスト: 空の ResolveContext を使用
+		resolveCtx = service.ResolveContext{
+			EnvironmentVars: make(map[string]string),
+			CollectionVars:  make(map[string]string),
+			FolderVars:      []map[string]string{},
+			RequestVars:     make(map[string]string),
+			RuntimeVars:     make(map[string]string),
+		}
+	} else {
+		// コレクション内のリクエスト: ResolveContext を構築
+		resolveCtx, err = c.buildResolveContext(ctx, input.CollectionID, input.NodeID)
+		if err != nil {
+			return SendRequestOutput{
+				Error: err,
+			}
 		}
 	}
 

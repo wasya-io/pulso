@@ -24,6 +24,7 @@ type HTTPRequest struct {
 type HTTPResponse struct {
 	StatusCode int
 	Headers    map[string]string
-	Body       []byte
+	Body       []byte           // 内部では []byte を使用
+	BodyString string           // Wails バインディング用に文字列も提供
 	DurationMs int64
 }
