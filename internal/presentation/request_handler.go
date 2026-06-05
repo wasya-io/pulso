@@ -20,14 +20,13 @@ func NewRequestHandler(commands *command.RequestCommands) *RequestHandler {
 
 // SendRequest はリクエストを送信する
 func (h *RequestHandler) SendRequest(input command.SendRequestInput) command.SendRequestOutput {
-	log.Printf("SendRequest called: CollectionID=%s, NodeID=%s, Method=%s, URL=%s", 
-		input.CollectionID, input.NodeID, input.Request.Method, input.Request.URL)
+	log.Printf("[RequestHandler] SendRequest: Method=%s, URL=%s", input.Request.Method, input.Request.URL)
 	result := h.commands.SendRequest(context.Background(), input)
 	if result.Response != nil {
-		log.Printf("SendRequest result: StatusCode=%d, BodyLen=%d, Body=%s", 
-			result.Response.StatusCode, len(result.Response.Body), string(result.Response.Body))
-	} else {
-		log.Printf("SendRequest result: Error=%v, Response=nil", result.Error)
+		log.Printf("[RequestHandler] Response: StatusCode=%d, BodyLen=%d, Duration=%dms", 
+			result.Response.StatusCode, len(result.Response.BodyString), result.Response.DurationMs)
+	} else if result.Error != nil {
+		log.Printf("[RequestHandler] Error: %s", result.Error.Message)
 	}
 	return result
 }

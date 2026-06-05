@@ -10,7 +10,8 @@
   const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
 
   async function sendRequest() {
-    console.log('sendRequest called')
+    // TODO: 本番環境では以下のデバッグログを削除する
+    console.log('[sendRequest] Starting request:', { method, url })
     loading = true
     response = null
     try {
@@ -39,38 +40,34 @@
         Request: request
       }
       
-      console.log('Calling sendRequestAPI with:', input)
       const result = await sendRequestAPI(input)
-      console.log('Result received:', result)
+      console.log('[sendRequest] Result received:', result)
       
       if (result.error) {
-        console.error('Error in result:', result.error)
+        console.error('[sendRequest] Error:', result.error)
         response = { error: result.error.message || result.error.Message || 'Unknown error' }
       } else if (result.response) {
-        console.log('Success! Response:', result.response)
-        // Wails バインディングは大文字のフィールド名を使用
+        console.log('[sendRequest] Success:', {
+          statusCode: result.response.StatusCode,
+          bodyLength: result.response.BodyString?.length || 0
+        })
         const resp = result.response
-        console.log('BodyString:', resp.BodyString)
-        console.log('Body array:', resp.Body)
-        
         response = {
           statusCode: resp.StatusCode,
           status: `${resp.StatusCode}`,
-          body: resp.BodyString || '',  // BodyString を使用
+          body: resp.BodyString || '',
           headers: JSON.stringify(resp.Headers, null, 2),
           duration: resp.DurationMs
         }
-        console.log('Final response object:', response)
       } else {
-        console.log('No response or error in result')
+        console.warn('[sendRequest] No response or error in result')
         response = { error: 'No response received' }
       }
     } catch (err) {
-      console.error('Exception caught:', err)
+      console.error('[sendRequest] Exception:', err)
       response = { error: err.toString() }
     } finally {
       loading = false
-      console.log('Final response:', response)
     }
   }
 
