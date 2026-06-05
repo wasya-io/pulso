@@ -514,17 +514,24 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
   - リクエスト中はすべてのタブとフォーム要素を無効化
   - 「Sending...」ボタンの表示
 - タイムアウト設定機能を実装
-  - システムデフォルト（30秒）
-  - コレクションレベルでの上書き
-  - フォルダレベルでの上書き
-  - リクエストレベルでの上書き
-  - タイムアウト値の階層的な継承
+  - SettingsTab を新規作成（Use Default / Custom）
+  - リクエストレベルのタイムアウトUI（1-300000ms）
+  - バックエンド: 階層的タイムアウト解決ロジック
+    - Collection.TimeoutMs, Node.TimeoutMs をデータモデルに追加
+    - RequestEngine.resolveTimeout() で階層的解決
+    - 優先順位: Request → Folder → Collection → System Default (30秒)
 
 **Files**:
+- `frontend/src/components/request/SettingsTab.svelte` (新規)
 - `frontend/src/components/request/RequestEditor.svelte`
 - `frontend/src/App.svelte`
+- `internal/domain/model/collection.go`
+- `internal/domain/service/request_engine.go`
+- `internal/application/command/request_commands.go`
 
 **Dependencies**: Task 10
+
+**Note**: タイムアウト設定はリクエストレベルのUIのみ実装済み。Collection/Folder レベルの設定UIは将来のタスク。
 
 ---
 
