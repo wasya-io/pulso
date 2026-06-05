@@ -110,9 +110,9 @@ export class SendRequestOutput {
 }
 
 export class HTTPResponse {
-    StatusCode: number;  // 👈 大文字
-    Headers: Record<string, string>;
-    BodyString: string;
+    statusCode: number;  // ✅ camelCase に統一
+    headers: Record<string, string>;
+    bodyString: string;
 }
 ```
 
@@ -120,8 +120,8 @@ export class HTTPResponse {
 // 正しいアクセス方法
 const result = await sendRequestAPI(input)
 if (result.response) {           // 小文字
-    const code = result.response.StatusCode    // 大文字
-    const body = result.response.BodyString    // 大文字
+    const code = result.response.statusCode    // camelCase
+    const body = result.response.bodyString    // camelCase
 }
 ```
 
@@ -478,8 +478,99 @@ export function showConfirm(message, onConfirm) {
 - [ ] デバッグログを適切に配置しているか？
 - [ ] UI でシンプルにテストできるモードがあるか？
 - [ ] `alert()` や `confirm()` を使わずカスタムダイアログを実装したか？
+- [ ] **フロントエンドに公開する構造体にすべて JSON タグを付けたか？** ← NEW
 
-### さらなる参考資料
+---
+
+## 9. JSON タグの統一（ベストプラクティス）
+
+### 問題
+
+Wails でフロントエンドに公開される構造体の一部に JSON タグが付いていない場合、Go のデフォルトのフィールド名（PascalCase）がそのまま JSON フィールド名になる。これにより以下の問題が発生する：
+
+1. **一貫性の欠如**: `model` 名前空間は camelCase、`service` 名前空間は PascalCase のように混在する
+2. **フロントエンド開発者の混乱**: JavaScript/TypeScript では通常 camelCase を使用するが、PascalCase が混在する
+3. **リファクタリングリスク**: Go のフィールド名を変更すると、JSON フィールド名も自動的に変わり、破壊的変更になる
+
+### 症状
+
+```go
+// ❌ JSON タグなし
+type HTTPResponse struct {
+    StatusCode int              // JSON では "StatusCode"（PascalCase）
+    Headers    map[string]string
+    BodyString string
+}
+```
+
+```javascript
+// フロントエンド: 混在した命名規則
+collection.id         // camelCase（model 名前空間）
+response.StatusCode   // PascalCase（service 名前空間）← 不統一
+```
+
+### ✅ 解決策
+
+**すべてのフロントエンド公開構造体に JSON タグを明示的に付ける**
+
+```go
+// ✅ JSON タグを明示
+type HTTPResponse struct {
+    StatusCode int               `json:"statusCode"`
+    Headers    map[string]string `json:"headers"`
+    Body       []byte            `json:"body"`
+    BodyString string            `json:"bodyString"`
+    DurationMs int64             `json:"durationMs"`
+}
+
+type ExtractionResult struct {
+    JSONPath    string           `json:"jsonPath"`
+    VariableKey string           `json:"variableKey"`
+    Value       string           `json:"value"`
+    Status      ExtractionStatus `json:"status"`
+    Error       string           `json:"error"`
+}
+
+type RunResult struct {
+    Entries     []RunEntry `json:"entries"`
+    Summary     RunSummary `json:"summary"`
+    CancelledAt *int       `json:"cancelledAt,omitempty"`
+}
+```
+
+```javascript
+// フロントエンド: 統一された camelCase
+collection.id
+response.statusCode    // ✅ すべて camelCase
+response.bodyString
+```
+
+### ベストプラクティス
+
+1. **すべて camelCase で統一する**: JavaScript/TypeScript の命名規則に従う
+2. **`omitempty` を適切に使用する**: オプショナルフィールドには `json:"field,omitempty"` を付ける
+3. **バインディングを再生成する**: 構造体を変更したら `wails build` で TypeScript 型定義を更新する
+
+### バインディング再生成
+
+構造体に JSON タグを追加したら、必ず Wails のバインディングを再生成する：
+
+```bash
+# フロントエンドビルド（Docker コンテナ内）
+docker run --rm -v "$(pwd)/frontend:/app" -w /app node:22-alpine sh -c "npm run build"
+
+# Wails ビルド（バインディング再生成）
+~/go/bin/wails build -s  # -skipbindings を外す
+```
+
+**教訓**: 
+- フロントエンドに公開する構造体には**必ず JSON タグを付ける**
+- 命名規則は **camelCase** で統一する
+- 構造体変更後は**必ずバインディングを再生成**する
+
+---
+
+## さらなる参考資料
 
 - Wails 公式ドキュメント: https://wails.io/docs/
 - Wails GitHub Issues: よくある問題が議論されている

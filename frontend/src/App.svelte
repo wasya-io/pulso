@@ -51,16 +51,16 @@
         response = { error: result.error.message || result.error.Message || 'Unknown error' }
       } else if (result.response) {
         console.log('[sendRequest] Success:', {
-          statusCode: result.response.StatusCode,
-          bodyLength: result.response.BodyString?.length || 0
+          statusCode: result.response.statusCode,
+          bodyLength: result.response.bodyString?.length || 0
         })
         const resp = result.response
         response = {
-          statusCode: resp.StatusCode,
-          status: `${resp.StatusCode}`,
-          body: resp.BodyString || '',
-          headers: JSON.stringify(resp.Headers, null, 2),
-          duration: resp.DurationMs
+          statusCode: resp.statusCode,
+          status: `${resp.statusCode}`,
+          body: resp.bodyString || '',
+          headers: JSON.stringify(resp.headers, null, 2),
+          duration: resp.durationMs
         }
       } else {
         console.warn('[sendRequest] No response or error in result')

@@ -1510,11 +1510,11 @@ export namespace service {
 	    }
 	}
 	export class ExtractionResult {
-	    JSONPath: string;
-	    VariableKey: string;
-	    Value: string;
-	    Status: string;
-	    Error: string;
+	    jsonPath: string;
+	    variableKey: string;
+	    value: string;
+	    status: string;
+	    error: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new ExtractionResult(source);
@@ -1522,19 +1522,19 @@ export namespace service {
 	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.JSONPath = source["JSONPath"];
-	        this.VariableKey = source["VariableKey"];
-	        this.Value = source["Value"];
-	        this.Status = source["Status"];
-	        this.Error = source["Error"];
+	        this.jsonPath = source["jsonPath"];
+	        this.variableKey = source["variableKey"];
+	        this.value = source["value"];
+	        this.status = source["status"];
+	        this.error = source["error"];
 	    }
 	}
 	export class HTTPResponse {
-	    StatusCode: number;
-	    Headers: Record<string, string>;
-	    Body: number[];
-	    BodyString: string;
-	    DurationMs: number;
+	    statusCode: number;
+	    headers: Record<string, string>;
+	    body: number[];
+	    bodyString: string;
+	    durationMs: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new HTTPResponse(source);
@@ -1542,20 +1542,20 @@ export namespace service {
 	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.StatusCode = source["StatusCode"];
-	        this.Headers = source["Headers"];
-	        this.Body = source["Body"];
-	        this.BodyString = source["BodyString"];
-	        this.DurationMs = source["DurationMs"];
+	        this.statusCode = source["statusCode"];
+	        this.headers = source["headers"];
+	        this.body = source["body"];
+	        this.bodyString = source["bodyString"];
+	        this.durationMs = source["durationMs"];
 	    }
 	}
 	export class PreReqResult {
-	    CollectionID: string;
-	    NodeID: string;
-	    RequestName: string;
-	    Success: boolean;
-	    Error: string;
-	    RuntimeVars: Record<string, string>;
+	    collectionId: string;
+	    nodeId: string;
+	    requestName: string;
+	    success: boolean;
+	    error: string;
+	    runtimeVars: Record<string, string>;
 	
 	    static createFrom(source: any = {}) {
 	        return new PreReqResult(source);
@@ -1563,20 +1563,20 @@ export namespace service {
 	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.CollectionID = source["CollectionID"];
-	        this.NodeID = source["NodeID"];
-	        this.RequestName = source["RequestName"];
-	        this.Success = source["Success"];
-	        this.Error = source["Error"];
-	        this.RuntimeVars = source["RuntimeVars"];
+	        this.collectionId = source["collectionId"];
+	        this.nodeId = source["nodeId"];
+	        this.requestName = source["requestName"];
+	        this.success = source["success"];
+	        this.error = source["error"];
+	        this.runtimeVars = source["runtimeVars"];
 	    }
 	}
 	export class ResolveContext {
-	    EnvironmentVars: Record<string, string>;
-	    CollectionVars: Record<string, string>;
-	    FolderVars: any[];
-	    RequestVars: Record<string, string>;
-	    RuntimeVars: Record<string, string>;
+	    environmentVars: Record<string, string>;
+	    collectionVars: Record<string, string>;
+	    folderVars: any[];
+	    requestVars: Record<string, string>;
+	    runtimeVars: Record<string, string>;
 	
 	    static createFrom(source: any = {}) {
 	        return new ResolveContext(source);
@@ -1584,11 +1584,11 @@ export namespace service {
 	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.EnvironmentVars = source["EnvironmentVars"];
-	        this.CollectionVars = source["CollectionVars"];
-	        this.FolderVars = source["FolderVars"];
-	        this.RequestVars = source["RequestVars"];
-	        this.RuntimeVars = source["RuntimeVars"];
+	        this.environmentVars = source["environmentVars"];
+	        this.collectionVars = source["collectionVars"];
+	        this.folderVars = source["folderVars"];
+	        this.requestVars = source["requestVars"];
+	        this.runtimeVars = source["runtimeVars"];
 	    }
 	}
 	export class TestSummary {
@@ -1642,13 +1642,13 @@ export namespace service {
 		}
 	}
 	export class RunEntry {
-	    RequestID: string;
-	    RequestName: string;
-	    Status: string;
-	    StatusCode: number;
-	    Duration: number;
-	    TestResult?: TestResult;
-	    Error: string;
+	    requestId: string;
+	    requestName: string;
+	    status: string;
+	    statusCode: number;
+	    duration: number;
+	    testResult?: TestResult;
+	    error?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new RunEntry(source);
@@ -1656,13 +1656,13 @@ export namespace service {
 	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.RequestID = source["RequestID"];
-	        this.RequestName = source["RequestName"];
-	        this.Status = source["Status"];
-	        this.StatusCode = source["StatusCode"];
-	        this.Duration = source["Duration"];
-	        this.TestResult = this.convertValues(source["TestResult"], TestResult);
-	        this.Error = source["Error"];
+	        this.requestId = source["requestId"];
+	        this.requestName = source["requestName"];
+	        this.status = source["status"];
+	        this.statusCode = source["statusCode"];
+	        this.duration = source["duration"];
+	        this.testResult = this.convertValues(source["testResult"], TestResult);
+	        this.error = source["error"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -1684,11 +1684,11 @@ export namespace service {
 		}
 	}
 	export class RunSummary {
-	    Total: number;
-	    Success: number;
-	    Failed: number;
-	    Skipped: number;
-	    TotalDuration: number;
+	    total: number;
+	    success: number;
+	    failed: number;
+	    skipped: number;
+	    totalDuration: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new RunSummary(source);
@@ -1696,17 +1696,17 @@ export namespace service {
 	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.Total = source["Total"];
-	        this.Success = source["Success"];
-	        this.Failed = source["Failed"];
-	        this.Skipped = source["Skipped"];
-	        this.TotalDuration = source["TotalDuration"];
+	        this.total = source["total"];
+	        this.success = source["success"];
+	        this.failed = source["failed"];
+	        this.skipped = source["skipped"];
+	        this.totalDuration = source["totalDuration"];
 	    }
 	}
 	export class RunResult {
-	    Entries: RunEntry[];
-	    Summary: RunSummary;
-	    CancelledAt?: number;
+	    entries: RunEntry[];
+	    summary: RunSummary;
+	    cancelledAt?: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new RunResult(source);
@@ -1714,9 +1714,9 @@ export namespace service {
 	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.Entries = this.convertValues(source["Entries"], RunEntry);
-	        this.Summary = this.convertValues(source["Summary"], RunSummary);
-	        this.CancelledAt = source["CancelledAt"];
+	        this.entries = this.convertValues(source["entries"], RunEntry);
+	        this.summary = this.convertValues(source["summary"], RunSummary);
+	        this.cancelledAt = source["cancelledAt"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

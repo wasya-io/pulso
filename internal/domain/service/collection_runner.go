@@ -27,20 +27,20 @@ type RunOptions struct {
 
 // RunResult は連続実行の結果
 type RunResult struct {
-	Entries      []RunEntry // 各リクエストの実行結果
-	Summary      RunSummary // 実行サマリー
-	CancelledAt  *int       // キャンセルされた場合のインデックス
+	Entries     []RunEntry `json:"entries"`            // 各リクエストの実行結果
+	Summary     RunSummary `json:"summary"`            // 実行サマリー
+	CancelledAt *int       `json:"cancelledAt,omitempty"` // キャンセルされた場合のインデックス
 }
 
 // RunEntry は個別リクエストの実行結果
 type RunEntry struct {
-	RequestID   string       // リクエスト ID
-	RequestName string       // リクエスト名
-	Status      RunStatus    // 実行ステータス
-	StatusCode  int          // HTTP ステータスコード（Success の場合のみ）
-	Duration    int64        // 応答時間（ミリ秒）
-	TestResult  *TestResult  // テスト結果
-	Error       string       // エラーメッセージ（Failed の場合のみ）
+	RequestID   string      `json:"requestId"`             // リクエスト ID
+	RequestName string      `json:"requestName"`           // リクエスト名
+	Status      RunStatus   `json:"status"`                // 実行ステータス
+	StatusCode  int         `json:"statusCode"`            // HTTP ステータスコード（Success の場合のみ）
+	Duration    int64       `json:"duration"`              // 応答時間（ミリ秒）
+	TestResult  *TestResult `json:"testResult,omitempty"`  // テスト結果
+	Error       string      `json:"error,omitempty"`       // エラーメッセージ（Failed の場合のみ）
 }
 
 // RunStatus は実行ステータス
@@ -54,11 +54,11 @@ const (
 
 // RunSummary は実行結果のサマリー
 type RunSummary struct {
-	Total         int   // 合計実行数
-	Success       int   // 成功数
-	Failed        int   // 失敗数
-	Skipped       int   // スキップ数
-	TotalDuration int64 // 合計応答時間（ミリ秒）
+	Total         int   `json:"total"`         // 合計実行数
+	Success       int   `json:"success"`       // 成功数
+	Failed        int   `json:"failed"`        // 失敗数
+	Skipped       int   `json:"skipped"`       // スキップ数
+	TotalDuration int64 `json:"totalDuration"` // 合計応答時間（ミリ秒）
 }
 
 const (

@@ -1,0 +1,631 @@
+# Implementation Plan: Frontend UI Complete
+
+## Overview
+
+API Client のフロントエンド UI を完全に実装する。実装は5つのフェーズに分割され、各フェーズは独立してテスト・デプロイ可能である。バックエンドと Store 層は完成済みのため、UI コンポーネントの実装に集中する。
+
+---
+
+## Tasks
+
+- [x] 1. コレクション一覧表示を実装する
+- [x] 2. コレクション作成機能を実装する
+- [x] 3. コレクション削除機能を実装する
+- [x] 4. フォルダ作成機能を実装する
+- [x] 5. カスタム確認ダイアログを実装する
+- [ ] 6. KeyValueEditor 汎用コンポーネントを実装する
+- [ ] 7. Headers タブを実装する
+- [ ] 8. Query Params タブを実装する
+- [ ] 9. Auth タブを実装する
+- [ ] 10. タブ形式の RequestEditor を実装する
+- [ ] 11. リクエストの保存機能を実装する
+- [ ] 12. レスポンスの Tests タブを実装する
+- [ ] 13. EnvironmentSection をサイドバーに追加する
+- [ ] 14. EnvironmentModal を実装する
+- [ ] 15. 環境の作成・編集・削除機能を実装する
+- [ ] 16. アクティブ環境の切り替え機能を実装する
+- [ ] 17. Secret 変数のマスク表示を実装する
+- [ ] 18. HistorySection をサイドバーに追加する
+- [ ] 19. HistoryModal を実装する
+- [ ] 20. 履歴の詳細表示を実装する
+- [ ] 21. 履歴からのリクエスト再実行を実装する
+- [ ] 22. RunnerPanel を実装する
+- [ ] 23. RunnerProgressModal を実装する
+- [ ] 24. RunnerResultModal を実装する
+- [ ] 25. ノードの移動機能を実装する
+- [ ] 26. Tests タブを実装する
+- [ ] 27. Pre-request タブを実装する
+- [ ] 28. Extractions タブを実装する
+- [ ] 29. curl コマンド生成機能を実装する
+- [ ] 30. 変数の自動補完機能を実装する
+
+---
+
+## Task Dependency Graph
+
+```json
+{
+  "waves": [
+    ["1", "2", "3", "4", "5"],
+    ["6"],
+    ["7", "8", "9"],
+    ["10"],
+    ["11", "12"],
+    ["13", "14"],
+    ["15", "16", "17"],
+    ["18", "19"],
+    ["20", "21"],
+    ["22", "23", "24"],
+    ["25", "26", "27", "28", "29", "30"]
+  ]
+}
+```
+
+---
+
+## Task Details
+
+### Phase 1: コレクション管理（完了 ✅）
+
+#### Task 1: コレクション一覧表示を実装する（完了 ✅）
+
+**Status**: Completed
+
+**Description**: 
+- CollectionSidebar でコレクション一覧を表示
+- collectionStore から collections を取得
+- 各コレクションをクリックで選択可能に
+
+**Files**:
+- `frontend/src/components/collections/CollectionSidebar.svelte`
+- `frontend/src/services/stores/collectionStore.js`
+
+---
+
+#### Task 2: コレクション作成機能を実装する（完了 ✅）
+
+**Status**: Completed
+
+**Description**: 
+- CollectionModal でコレクション名を入力
+- collectionStore.createCollection() を呼び出し
+- 作成後に自動的に選択
+
+**Files**:
+- `frontend/src/components/collections/CollectionModal.svelte`
+- `frontend/src/services/stores/collectionStore.js`
+
+---
+
+#### Task 3: コレクション削除機能を実装する（完了 ✅）
+
+**Status**: Completed
+
+**Description**: 
+- コレクションの ❌ ボタンをクリック
+- ConfirmDialog で削除を確認
+- collectionStore.deleteCollection() を呼び出し
+
+**Files**:
+- `frontend/src/components/collections/CollectionSidebar.svelte`
+- `frontend/src/components/common/ConfirmDialog.svelte`
+
+---
+
+#### Task 4: フォルダ作成機能を実装する（完了 ✅）
+
+**Status**: Completed
+
+**Description**: 
+- FolderModal でフォルダ名を入力
+- ルートフォルダとサブフォルダの両方に対応
+- collectionStore.createFolder() を呼び出し
+
+**Files**:
+- `frontend/src/components/collections/FolderModal.svelte`
+- `frontend/src/components/collections/TreeNode.svelte`
+
+---
+
+#### Task 5: カスタム確認ダイアログを実装する（完了 ✅）
+
+**Status**: Completed
+
+**Description**: 
+- Wails WebView では `confirm()` が動作しないため、カスタムダイアログを実装
+- Modal をベースに OK/Cancel ボタンを配置
+- 各種削除操作で再利用
+
+**Files**:
+- `frontend/src/components/common/ConfirmDialog.svelte`
+- `frontend/src/components/common/Modal.svelte`
+
+---
+
+### Phase 2: リクエストエディタの拡張（Phase 1: コア機能）
+
+#### Task 6: KeyValueEditor 汎用コンポーネントを実装する
+
+**Status**: Not Started
+
+**Description**: 
+- Key-Value-Enabled-Secret の汎用エディタを実装
+- Headers, Query Params, Environment Variables で共通化
+- 行の追加・削除機能
+- Enabled チェックボックス（オプション）
+- Secret チェックボックス（オプション）、Secret 値のマスク表示
+
+**Props**:
+- `items`: Array of `{key, value, enabled, isSecret}`
+- `showEnabled`: boolean
+- `showSecret`: boolean
+- `onChange`: callback
+
+**Files**:
+- `frontend/src/components/common/KeyValueEditor.svelte`
+
+**Dependencies**: なし
+
+---
+
+#### Task 7: Headers タブを実装する
+
+**Status**: Not Started
+
+**Description**: 
+- KeyValueEditor を使用して Headers を編集
+- 各ヘッダーを有効/無効にできる
+- リクエスト送信時に Request.Headers に反映
+
+**Files**:
+- `frontend/src/components/request/HeadersTab.svelte`
+
+**Dependencies**: Task 6
+
+---
+
+#### Task 8: Query Params タブを実装する
+
+**Status**: Not Started
+
+**Description**: 
+- KeyValueEditor を使用して Query Params を編集
+- 各パラメータを有効/無効にできる
+- リクエスト送信時に Request.QueryParams に反映
+
+**Files**:
+- `frontend/src/components/request/QueryTab.svelte`
+
+**Dependencies**: Task 6
+
+---
+
+#### Task 9: Auth タブを実装する
+
+**Status**: Not Started
+
+**Description**: 
+- 認証方式を選択（None/Bearer Token/Basic Auth）
+- Bearer Token: トークン入力フィールド
+- Basic Auth: Username/Password 入力フィールド
+- リクエスト送信時に Request.Auth に反映
+
+**Files**:
+- `frontend/src/components/request/AuthTab.svelte`
+
+**Dependencies**: なし
+
+---
+
+#### Task 10: タブ形式の RequestEditor を実装する
+
+**Status**: Not Started
+
+**Description**: 
+- 既存の App.svelte のリクエスト部分を RequestEditor に抽出
+- タブコンポーネントを実装（Body/Headers/Query/Auth）
+- 各タブのコンテンツを表示
+- タブの切り替え機能
+
+**Files**:
+- `frontend/src/components/request/RequestEditor.svelte`
+- `frontend/src/App.svelte` (リファクタリング)
+
+**Dependencies**: Task 7, 8, 9
+
+---
+
+#### Task 11: リクエストの保存機能を実装する
+
+**Status**: Not Started
+
+**Description**: 
+- 「Save」ボタンを追加
+- リクエスト名の入力
+- 保存先フォルダの選択（ドロップダウン）
+- CollectionHandler.SaveRequest() を呼び出し
+- 保存後にツリーを更新
+
+**Files**:
+- `frontend/src/components/request/RequestEditor.svelte`
+- `frontend/src/components/request/SaveRequestModal.svelte`
+- `frontend/src/services/stores/collectionStore.js`
+
+**Dependencies**: Task 10
+
+---
+
+#### Task 12: レスポンスの Tests タブを実装する
+
+**Status**: Not Started
+
+**Description**: 
+- レスポンスタブに Tests タブを追加
+- テスト結果を表示（成功/失敗、メッセージ）
+- 失敗したテストは赤色で強調
+
+**Files**:
+- `frontend/src/components/response/ResponseViewer.svelte`
+- `frontend/src/components/response/TestsTab.svelte`
+
+**Dependencies**: Task 10
+
+---
+
+### Phase 3: 環境変数管理
+
+#### Task 13: EnvironmentSection をサイドバーに追加する
+
+**Status**: Not Started
+
+**Description**: 
+- CollectionSidebar に EnvironmentSection を追加
+- アクティブ環境をドロップダウンで表示
+- [Edit] ボタンと [+ New] ボタンを配置
+
+**Files**:
+- `frontend/src/components/environments/EnvironmentSection.svelte`
+- `frontend/src/components/collections/CollectionSidebar.svelte`
+
+**Dependencies**: なし
+
+---
+
+#### Task 14: EnvironmentModal を実装する
+
+**Status**: Not Started
+
+**Description**: 
+- 環境名の入力フィールド
+- KeyValueEditor を使用して変数を編集
+- Secret チェックボックスを有効化
+- 作成/編集の両方に対応
+
+**Files**:
+- `frontend/src/components/environments/EnvironmentModal.svelte`
+
+**Dependencies**: Task 6
+
+---
+
+#### Task 15: 環境の作成・編集・削除機能を実装する
+
+**Status**: Not Started
+
+**Description**: 
+- 環境の作成: EnvironmentHandler.CreateEnvironment()
+- 環境の編集: EnvironmentHandler.UpdateEnvironment()
+- 環境の削除: EnvironmentHandler.DeleteEnvironment()
+- 削除時に ConfirmDialog を表示
+
+**Files**:
+- `frontend/src/components/environments/EnvironmentSection.svelte`
+- `frontend/src/services/stores/environmentStore.js`
+
+**Dependencies**: Task 13, 14
+
+---
+
+#### Task 16: アクティブ環境の切り替え機能を実装する
+
+**Status**: Not Started
+
+**Description**: 
+- ドロップダウンで環境を選択
+- EnvironmentHandler.SetActiveEnvironment() を呼び出し
+- environmentStore.activeEnvironment を更新
+- リクエスト送信時にアクティブ環境の変数を適用（バックエンドで実施）
+
+**Files**:
+- `frontend/src/components/environments/EnvironmentSection.svelte`
+- `frontend/src/services/stores/environmentStore.js`
+
+**Dependencies**: Task 15
+
+---
+
+#### Task 17: Secret 変数のマスク表示を実装する
+
+**Status**: Not Started
+
+**Description**: 
+- KeyValueEditor で isSecret が true の場合、値を `•••••` で表示
+- 編集時は `type="password"` の入力フィールドを表示
+- 保存時に実際の値を送信
+
+**Files**:
+- `frontend/src/components/common/KeyValueEditor.svelte`
+
+**Dependencies**: Task 6
+
+---
+
+### Phase 4: 履歴表示
+
+#### Task 18: HistorySection をサイドバーに追加する
+
+**Status**: Not Started
+
+**Description**: 
+- CollectionSidebar に HistorySection を追加
+- 最近の履歴（5件程度）を表示
+- [View All History] ボタンを配置
+
+**Files**:
+- `frontend/src/components/history/HistorySection.svelte`
+- `frontend/src/components/collections/CollectionSidebar.svelte`
+
+**Dependencies**: なし
+
+---
+
+#### Task 19: HistoryModal を実装する
+
+**Status**: Not Started
+
+**Description**: 
+- 全履歴をモーダルで表示
+- ページネーション対応（offset/limit）
+- フィルタリング（メソッド、ステータスコード）
+- HistoryHandler.ListHistory() を呼び出し
+
+**Files**:
+- `frontend/src/components/history/HistoryModal.svelte`
+
+**Dependencies**: Task 18
+
+---
+
+#### Task 20: 履歴の詳細表示を実装する
+
+**Status**: Not Started
+
+**Description**: 
+- 履歴エントリをクリックして詳細を表示
+- リクエスト内容（メソッド、URL、Headers、Body）
+- レスポンス内容（ステータス、Headers、Body）
+- テスト結果（成功/失敗）
+- HistoryHandler.GetHistoryEntry() を呼び出し
+
+**Files**:
+- `frontend/src/components/history/HistoryDetailModal.svelte`
+
+**Dependencies**: Task 19
+
+---
+
+#### Task 21: 履歴からのリクエスト再実行を実装する
+
+**Status**: Not Started
+
+**Description**: 
+- 履歴詳細に「Re-run」ボタンを追加
+- 元のリクエストと同じ設定で RequestHandler.SendRequest() を呼び出し
+- 実行結果をレスポンスビューに表示
+
+**Files**:
+- `frontend/src/components/history/HistoryDetailModal.svelte`
+- `frontend/src/services/stores/requestStore.js`
+
+**Dependencies**: Task 20
+
+---
+
+### Phase 5: コレクションランナー
+
+#### Task 22: RunnerPanel を実装する
+
+**Status**: Not Started
+
+**Description**: 
+- メインエリアに Runner タブを追加
+- コレクション選択ドロップダウン
+- フォルダ選択ドロップダウン（オプション）
+- 「Stop on Error」チェックボックス
+- 「Run Collection」ボタン
+
+**Files**:
+- `frontend/src/components/runner/RunnerPanel.svelte`
+- `frontend/src/App.svelte` (タブ追加)
+
+**Dependencies**: なし
+
+---
+
+#### Task 23: RunnerProgressModal を実装する
+
+**Status**: Not Started
+
+**Description**: 
+- 実行中のプログレスを表示
+- プログレスバー（完了 / 全体）
+- 現在実行中のリクエスト
+- 成功/失敗カウント
+- RunnerHandler.RunCollection() の実行中に表示
+
+**Files**:
+- `frontend/src/components/runner/RunnerProgressModal.svelte`
+
+**Dependencies**: Task 22
+
+---
+
+#### Task 24: RunnerResultModal を実装する
+
+**Status**: Not Started
+
+**Description**: 
+- 実行結果サマリーを表示
+- 全リクエストの実行結果一覧
+- 各リクエストの結果（ステータス、時間、テスト結果）
+- 失敗したリクエストの詳細（エラーメッセージ）
+
+**Files**:
+- `frontend/src/components/runner/RunnerResultModal.svelte`
+
+**Dependencies**: Task 23
+
+---
+
+### Phase 6: 高度な機能（オプション）
+
+#### Task 25: ノードの移動機能を実装する
+
+**Status**: Not Started
+
+**Description**: 
+- ノード（フォルダ/リクエスト）をドラッグ＆ドロップで移動
+- CollectionHandler.MoveNode() を呼び出し
+- ツリーを更新
+
+**Files**:
+- `frontend/src/components/collections/TreeNode.svelte`
+
+**Dependencies**: なし
+
+**Priority**: Medium
+
+---
+
+#### Task 26: Tests タブを実装する
+
+**Status**: Not Started
+
+**Description**: 
+- リクエストエディタに Tests タブを追加
+- アサーション定義（ステータスコード、ヘッダー、JSONPath）
+- テスト実行結果の表示（Task 12 で実装済み）
+
+**Files**:
+- `frontend/src/components/request/TestsTab.svelte`
+
+**Dependencies**: Task 10
+
+**Priority**: Low
+
+---
+
+#### Task 27: Pre-request タブを実装する
+
+**Status**: Not Started
+
+**Description**: 
+- リクエストエディタに Pre-request タブを追加
+- 事前に実行するリクエストの参照
+- 実行順序の表示
+
+**Files**:
+- `frontend/src/components/request/PreRequestTab.svelte`
+
+**Dependencies**: Task 10
+
+**Priority**: Low
+
+---
+
+#### Task 28: Extractions タブを実装する
+
+**Status**: Not Started
+
+**Description**: 
+- リクエストエディタに Extractions タブを追加
+- 変数抽出ルール定義（JSONPath → 変数）
+- スコープ選択（Request/Folder/Collection）
+
+**Files**:
+- `frontend/src/components/request/ExtractionsTab.svelte`
+
+**Dependencies**: Task 10
+
+**Priority**: Low
+
+---
+
+#### Task 29: curl コマンド生成機能を実装する
+
+**Status**: Not Started
+
+**Description**: 
+- リクエストエディタに「Copy as curl」ボタンを追加
+- RequestHandler.GenerateCurl() を呼び出し
+- 生成した curl コマンドをクリップボードにコピー
+
+**Files**:
+- `frontend/src/components/request/RequestEditor.svelte`
+
+**Dependencies**: Task 10
+
+**Priority**: Low
+
+---
+
+#### Task 30: 変数の自動補完機能を実装する
+
+**Status**: Not Started
+
+**Description**: 
+- URL やヘッダーの入力時に `{{` を入力すると候補を表示
+- 利用可能な変数をドロップダウンで表示
+- 選択すると `{{変数名}}` を挿入
+
+**Files**:
+- `frontend/src/components/common/VariableAutocomplete.svelte`
+- `frontend/src/components/request/RequestEditor.svelte`
+
+**Dependencies**: Task 10, 16
+
+**Priority**: Low
+
+---
+
+## Notes
+
+### 実装順序の優先度
+
+1. **Phase 2 (Task 6-12)**: リクエストエディタの拡張 — 最優先
+2. **Phase 3 (Task 13-17)**: 環境変数管理 — 高優先度
+3. **Phase 4 (Task 18-21)**: 履歴表示 — 中優先度
+4. **Phase 5 (Task 22-24)**: コレクションランナー — 中優先度
+5. **Phase 6 (Task 25-30)**: 高度な機能 — 低優先度（オプション）
+
+### 共通コンポーネントの再利用
+
+- **KeyValueEditor** (Task 6): Headers, Query Params, Environment Variables で共通化
+- **Modal**: Collection, Folder, Environment, History, Runner で再利用
+- **ConfirmDialog**: コレクション、環境、リクエスト、履歴の削除で再利用
+
+### Wails 固有の制約
+
+- `alert()` / `confirm()` は動作しない → カスタムダイアログを使用（実装済み）
+- JSON フィールド名の大文字・小文字に注意（`id`/`ID`, `name`/`Name`）
+- `[]byte` は `string` フィールドを追加する（`BodyString` の例）
+
+### テスト方針
+
+- 各タスク完了後に手動テストを実施
+- バックエンド API を実際に呼び出して動作確認
+- Wails の開発モード（`~/go/bin/wails dev`）でテスト
+
+---
+
+**最終更新**: 2026-06-05

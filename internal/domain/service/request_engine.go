@@ -52,21 +52,21 @@ type SendRequestOutput struct {
 
 // PreReqResult はプリリクエストの実行結果
 type PreReqResult struct {
-	CollectionID string
-	NodeID       string
-	RequestName  string
-	Success      bool
-	Error        string
-	RuntimeVars  map[string]string // 抽出された変数
+	CollectionID string            `json:"collectionId"`
+	NodeID       string            `json:"nodeId"`
+	RequestName  string            `json:"requestName"`
+	Success      bool              `json:"success"`
+	Error        string            `json:"error"`
+	RuntimeVars  map[string]string `json:"runtimeVars"` // 抽出された変数
 }
 
 // ExtractionResult は値抽出の実行結果
 type ExtractionResult struct {
-	JSONPath    string
-	VariableKey string
-	Value       string
-	Status      ExtractionStatus
-	Error       string
+	JSONPath    string           `json:"jsonPath"`
+	VariableKey string           `json:"variableKey"`
+	Value       string           `json:"value"`
+	Status      ExtractionStatus `json:"status"`
+	Error       string           `json:"error"`
 }
 
 // ExtractionStatus は抽出ステータス

@@ -18,11 +18,11 @@ func NewVariableResolver() *VariableResolver {
 
 // ResolveContext は Variable 解決に必要なコンテキスト情報
 type ResolveContext struct {
-	EnvironmentVars map[string]string   // Environment スコープの変数
-	CollectionVars  map[string]string   // Collection スコープの変数
-	FolderVars      []map[string]string // Folder スコープの変数（index 0 = 最上位フォルダ）
-	RequestVars     map[string]string   // Request スコープの変数
-	RuntimeVars     map[string]string   // プリリクエストから抽出された値
+	EnvironmentVars map[string]string   `json:"environmentVars"` // Environment スコープの変数
+	CollectionVars  map[string]string   `json:"collectionVars"`  // Collection スコープの変数
+	FolderVars      []map[string]string `json:"folderVars"`      // Folder スコープの変数（index 0 = 最上位フォルダ）
+	RequestVars     map[string]string   `json:"requestVars"`     // Request スコープの変数
+	RuntimeVars     map[string]string   `json:"runtimeVars"`     // プリリクエストから抽出された値
 }
 
 // ResolveResult は解決処理の結果

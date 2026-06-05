@@ -22,9 +22,9 @@ type HTTPRequest struct {
 
 // HTTPResponse は受信した HTTP レスポンスを表す
 type HTTPResponse struct {
-	StatusCode int
-	Headers    map[string]string
-	Body       []byte           // 内部では []byte を使用
-	BodyString string           // Wails バインディング用に文字列も提供
-	DurationMs int64
+	StatusCode int               `json:"statusCode"`
+	Headers    map[string]string `json:"headers"`
+	Body       []byte            `json:"body"`
+	BodyString string            `json:"bodyString"`
+	DurationMs int64             `json:"durationMs"`
 }
