@@ -1,16 +1,18 @@
 <script>
   import { sendRequest as sendRequestAPI } from './api/request.js'
+  import CollectionSidebar from './components/collections/CollectionSidebar.svelte'
 
   let method = 'GET'
   let url = 'https://httpbin.org/get'
   let requestBody = ''
   let response = null
   let loading = false
+  let selectedCollectionId = null
+  let selectedNode = null
 
   const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
 
   async function sendRequest() {
-    // TODO: 本番環境では以下のデバッグログを削除する
     console.log('[sendRequest] Starting request:', { method, url })
     loading = true
     response = null
@@ -22,21 +24,22 @@
         Method: method,
         URL: url,
         Headers: [],
+        QueryParams: [],
         Body: requestBody ? {
-          Type: 'raw',
+          ContentType: 'application/json',
           Content: requestBody
         } : null,
         Auth: null,
-        PreRequestRefs: [],
-        ExtractionRules: [],
-        Assertions: [],
+        PreRequests: [],
+        Extractions: [],
+        Tests: [],
         Variables: [],
-        Timeout: 30000
+        TimeoutMs: 30000
       }
 
       const input = {
-        CollectionID: '',
-        NodeID: '',
+        CollectionID: selectedCollectionId || '',
+        NodeID: selectedNode?.ID || '',
         Request: request
       }
       
@@ -71,6 +74,18 @@
     }
   }
 
+  function handleSelectNode(collectionId, node) {
+    selectedCollectionId = collectionId
+    selectedNode = node
+    
+    if (node.Type === 'request' && node.Request) {
+      // ノードのリクエスト情報を表示エリアに読み込む
+      method = node.Request.Method || 'GET'
+      url = node.Request.URL || ''
+      requestBody = node.Request.Body?.Content || ''
+    }
+  }
+
   function getStatusClass(code) {
     if (code >= 200 && code < 300) return 'status-success'
     if (code >= 300 && code < 400) return 'status-redirect'
@@ -87,74 +102,85 @@
   }
 </script>
 
-<main>
-  <header class="app-header">
-    <h1>API Client</h1>
-  </header>
+<div class="app-container">
+  <CollectionSidebar onSelectNode={handleSelectNode} />
 
-  <section class="request-bar">
-    <select bind:value={method} class="method-select">
-      {#each methods as m}
-        <option value={m}>{m}</option>
-      {/each}
-    </select>
-    <input
-      bind:value={url}
-      class="url-input"
-      placeholder="Enter request URL"
-      type="text"
-      on:keydown={(e) => e.key === 'Enter' && sendRequest()}
-    />
-    <button class="send-btn" on:click={sendRequest} disabled={loading}>
-      {loading ? 'Sending...' : 'Send'}
-    </button>
-  </section>
+  <main class="main-content">
+    <header class="app-header">
+      <h1>API Client</h1>
+    </header>
 
-  {#if method !== 'GET' && method !== 'HEAD'}
-    <section class="request-body">
-      <label for="body">Request Body</label>
-      <textarea
-        id="body"
-        bind:value={requestBody}
-        placeholder={'{"key": "value"}'}
-        rows="6"
-      ></textarea>
+    <section class="request-bar">
+      <select bind:value={method} class="method-select">
+        {#each methods as m}
+          <option value={m}>{m}</option>
+        {/each}
+      </select>
+      <input
+        bind:value={url}
+        class="url-input"
+        placeholder="Enter request URL"
+        type="text"
+        on:keydown={(e) => e.key === 'Enter' && sendRequest()}
+      />
+      <button class="send-btn" on:click={sendRequest} disabled={loading}>
+        {loading ? 'Sending...' : 'Send'}
+      </button>
     </section>
-  {/if}
 
-  {#if response}
-    <section class="response">
-      {#if response.error}
-        <div class="response-error">{response.error}</div>
-      {:else}
-        <div class="response-meta">
-          <span class="status {getStatusClass(response.statusCode)}">
-            {response.statusCode} {response.status?.replace(`${response.statusCode} `, '')}
-          </span>
-          <span class="duration">{response.duration}ms</span>
-        </div>
+    {#if method !== 'GET' && method !== 'HEAD'}
+      <section class="request-body">
+        <label for="body">Request Body</label>
+        <textarea
+          id="body"
+          bind:value={requestBody}
+          placeholder={'{"key": "value"}'}
+          rows="6"
+        ></textarea>
+      </section>
+    {/if}
 
-        <div class="response-tabs">
-          <details open>
-            <summary>Body</summary>
-            <pre class="response-body">{formatBody(response.body)}</pre>
-          </details>
-          <details>
-            <summary>Headers</summary>
-            <pre class="response-headers">{response.headers}</pre>
-          </details>
-        </div>
-      {/if}
-    </section>
-  {/if}
-</main>
+    {#if response}
+      <section class="response">
+        {#if response.error}
+          <div class="response-error">{response.error}</div>
+        {:else}
+          <div class="response-meta">
+            <span class="status {getStatusClass(response.statusCode)}">
+              {response.statusCode} {response.status?.replace(`${response.statusCode} `, '')}
+            </span>
+            <span class="duration">{response.duration}ms</span>
+          </div>
+
+          <div class="response-tabs">
+            <details open>
+              <summary>Body</summary>
+              <pre class="response-body">{formatBody(response.body)}</pre>
+            </details>
+            <details>
+              <summary>Headers</summary>
+              <pre class="response-headers">{response.headers}</pre>
+            </details>
+          </div>
+        {/if}
+      </section>
+    {/if}
+  </main>
+</div>
 
 <style>
-  main {
-    max-width: 960px;
-    margin: 0 auto;
+  .app-container {
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .main-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
     padding: 1rem;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
 
   .app-header h1 {

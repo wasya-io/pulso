@@ -32,12 +32,16 @@ function createCollectionStore() {
       update(state => ({ ...state, loading: true, error: null }));
       try {
         const result = await collectionAPI.listCollections();
+        console.log('[collectionStore] loadCollections result:', result);
+        
+        const collections = result.collections || result.Collections || [];
         update(state => ({
           ...state,
-          collections: result.Collections || [],
+          collections: collections,
           loading: false,
         }));
       } catch (error) {
+        console.error('[collectionStore] loadCollections error:', error);
         update(state => ({
           ...state,
           loading: false,
@@ -54,12 +58,16 @@ function createCollectionStore() {
       update(state => ({ ...state, loading: true, error: null }));
       try {
         const result = await collectionAPI.getCollection(collectionID);
+        console.log('[collectionStore] loadCollection result:', result);
+        
+        const collection = result.collection || result.Collection;
         update(state => ({
           ...state,
-          currentCollection: result.Collection,
+          currentCollection: collection,
           loading: false,
         }));
       } catch (error) {
+        console.error('[collectionStore] loadCollection error:', error);
         update(state => ({
           ...state,
           loading: false,
@@ -76,13 +84,26 @@ function createCollectionStore() {
       update(state => ({ ...state, loading: true, error: null }));
       try {
         const result = await collectionAPI.createCollection(name);
+        console.log('[collectionStore] createCollection result:', result);
+        
+        // Go からの戻り値の構造を確認
+        const collection = result.collection || result.Collection;
+        if (!collection) {
+          throw new Error('Collection not returned from API');
+        }
+        
+        // ID と Name の両方の形式に対応
+        const id = collection.id || collection.ID;
+        const collectionName = collection.name || collection.Name;
+        
         update(state => ({
           ...state,
-          collections: [...state.collections, { id: result.Collection.ID, name: result.Collection.Name }],
+          collections: [...state.collections, { id, name: collectionName }],
           loading: false,
         }));
-        return result.Collection;
+        return { id, name: collectionName };
       } catch (error) {
+        console.error('[collectionStore] createCollection error:', error);
         update(state => ({
           ...state,
           loading: false,
@@ -101,10 +122,12 @@ function createCollectionStore() {
     async createFolder(collectionID, parentID, name) {
       update(state => ({ ...state, loading: true, error: null }));
       try {
-        await collectionAPI.createFolder(collectionID, parentID, name);
+        const result = await collectionAPI.createFolder(collectionID, parentID, name);
+        console.log('[collectionStore] createFolder result:', result);
         // コレクションを再読み込み
         await this.loadCollection(collectionID);
       } catch (error) {
+        console.error('[collectionStore] createFolder error:', error);
         update(state => ({
           ...state,
           loading: false,
@@ -163,14 +186,17 @@ function createCollectionStore() {
     async deleteCollection(collectionID) {
       update(state => ({ ...state, loading: true, error: null }));
       try {
-        await collectionAPI.deleteCollection(collectionID);
+        const result = await collectionAPI.deleteCollection(collectionID);
+        console.log('[collectionStore] deleteCollection result:', result);
+        
         update(state => ({
           ...state,
-          collections: state.collections.filter(c => c.id !== collectionID),
-          currentCollection: state.currentCollection?.ID === collectionID ? null : state.currentCollection,
+          collections: state.collections.filter(c => (c.id || c.ID) !== collectionID),
+          currentCollection: (state.currentCollection?.ID || state.currentCollection?.id) === collectionID ? null : state.currentCollection,
           loading: false,
         }));
       } catch (error) {
+        console.error('[collectionStore] deleteCollection error:', error);
         update(state => ({
           ...state,
           loading: false,

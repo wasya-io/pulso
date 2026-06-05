@@ -305,6 +305,166 @@ docker run --rm -v "$(pwd)/frontend:/app" -w /app node:22-alpine sh -c "npm run 
 
 ---
 
+## 8. WebView でのダイアログ制約
+
+### 問題の症状
+
+```javascript
+// これらは Wails の WebView 環境では動作しない
+const confirmed = confirm('削除しますか？');  // ❌ 何も表示されない
+alert('完了しました');                        // ❌ 何も表示されない
+```
+
+ブラウザの標準 API である `alert()`, `confirm()`, `prompt()` は Wails の WebView 環境では**動作しない**。
+
+### 原因
+
+Wails は各プラットフォームのネイティブ WebView を使用している：
+- macOS: WKWebView
+- Windows: WebView2
+- Linux: WebKit2GTK
+
+これらの WebView は、セキュリティ上の理由やモーダルダイアログの制約により、標準の JavaScript ダイアログ API をサポートしていない、または動作が不安定。
+
+### ✅ 解決策1: カスタム UI コンポーネント
+
+Svelte/React/Vue などのコンポーネントでダイアログを実装する（推奨）：
+
+```svelte
+<!-- ConfirmDialog.svelte -->
+<script>
+  import Modal from './Modal.svelte';
+  import Button from './Button.svelte';
+
+  export let isOpen = false;
+  export let title = '確認';
+  export let message = '';
+  export let onConfirm = () => {};
+  export let onCancel = () => {};
+</script>
+
+<Modal {isOpen} {title} onClose={onCancel}>
+  <div class="confirm-dialog">
+    <p class="message">{message}</p>
+    
+    <div class="actions">
+      <Button variant="secondary" on:click={onCancel}>
+        キャンセル
+      </Button>
+      <Button variant="danger" on:click={onConfirm}>
+        OK
+      </Button>
+    </div>
+  </div>
+</Modal>
+```
+
+使用例：
+
+```svelte
+<script>
+  let showConfirm = false;
+  let deleteTargetId = null;
+
+  function handleDelete(id) {
+    deleteTargetId = id;
+    showConfirm = true;  // モーダルを表示
+  }
+
+  async function confirmDelete() {
+    showConfirm = false;
+    await deleteItem(deleteTargetId);
+    deleteTargetId = null;
+  }
+
+  function cancelDelete() {
+    showConfirm = false;
+    deleteTargetId = null;
+  }
+</script>
+
+<button on:click={() => handleDelete(item.id)}>削除</button>
+
+<ConfirmDialog
+  isOpen={showConfirm}
+  title="削除の確認"
+  message="このアイテムを削除してもよろしいですか？"
+  onConfirm={confirmDelete}
+  onCancel={cancelDelete}
+/>
+```
+
+### ✅ 解決策2: Go 側でダイアログを表示（非推奨）
+
+Wails v2 の `runtime` パッケージを使用する方法もあるが、以下の理由で推奨しない：
+- UI と Go の結合が強くなる
+- 非同期処理が複雑になる
+- プラットフォーム依存の挙動
+
+```go
+// 参考：Go 側でダイアログを表示する場合（非推奨）
+import "github.com/wailsapp/wails/v2/pkg/runtime"
+
+func (h *Handler) DeleteWithConfirm(ctx context.Context, id string) error {
+    selection, err := runtime.MessageDialog(ctx, runtime.MessageDialogOptions{
+        Type:    runtime.QuestionDialog,
+        Title:   "確認",
+        Message: "削除しますか？",
+        Buttons: []string{"削除", "キャンセル"},
+    })
+    if err != nil {
+        return err
+    }
+    if selection == "キャンセル" {
+        return nil
+    }
+    return h.delete(ctx, id)
+}
+```
+
+### 効果的なパターン
+
+**状態管理とモーダルの組み合わせ**：
+
+```javascript
+// Store でモーダル状態を管理
+export const dialogStore = writable({
+  isOpen: false,
+  title: '',
+  message: '',
+  onConfirm: null,
+  onCancel: null,
+});
+
+// 確認ダイアログをグローバルに使用
+export function showConfirm(message, onConfirm) {
+  dialogStore.set({
+    isOpen: true,
+    title: '確認',
+    message,
+    onConfirm,
+    onCancel: () => dialogStore.update(s => ({ ...s, isOpen: false })),
+  });
+}
+```
+
+### デバッグ時の注意
+
+確認ダイアログが表示されない場合のチェックリスト：
+
+- [ ] `confirm()` や `alert()` を使っていないか？
+- [ ] モーダルの `isOpen` 状態が正しく更新されているか？
+- [ ] CSS の `z-index` でモーダルが他の要素に隠れていないか？
+- [ ] イベントハンドラーが正しくバインドされているか？（`on:click|stopPropagation`）
+- [ ] モーダルコンポーネントが DOM にレンダリングされているか？
+
+**教訓**: 
+- Wails アプリでは**カスタムダイアログコンポーネント**が必須
+- ブラウザの標準ダイアログ API は使用できない
+- UI フレームワークのモーダルコンポーネントを活用する
+
+---
+
 ## まとめ
 
 ### チェックリスト
@@ -317,6 +477,7 @@ docker run --rm -v "$(pwd)/frontend:/app" -w /app node:22-alpine sh -c "npm run 
 - [ ] 構造体を変更したらバインディングを再生成したか？
 - [ ] デバッグログを適切に配置しているか？
 - [ ] UI でシンプルにテストできるモードがあるか？
+- [ ] `alert()` や `confirm()` を使わずカスタムダイアログを実装したか？
 
 ### さらなる参考資料
 

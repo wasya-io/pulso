@@ -44,29 +44,30 @@
   }
 
   .btn-primary {
-    background: #5B21B6;
+    background: #6366f1;
     color: white;
   }
 
   .btn-primary:hover:not(:disabled) {
-    background: #6D28D9;
+    background: #4f46e5;
   }
 
   .btn-secondary {
-    background: #6B7280;
-    color: white;
+    background: #3a3a3a;
+    color: #e0e0e0;
+    border: 1px solid #4a4a4a;
   }
 
   .btn-secondary:hover:not(:disabled) {
-    background: #4B5563;
+    background: #4a4a4a;
   }
 
   .btn-danger {
-    background: #DC2626;
+    background: #ef4444;
     color: white;
   }
 
   .btn-danger:hover:not(:disabled) {
-    background: #B91C1C;
+    background: #dc2626;
   }
 </style>

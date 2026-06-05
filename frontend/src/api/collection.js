@@ -12,12 +12,17 @@ import * as collectionHandler from '../../wailsjs/go/presentation/CollectionHand
 async function handleError(fn) {
   try {
     const result = await fn();
-    if (result?.Error) {
-      throw new Error(result.Error.Message || result.Error.message || 'Unknown error');
+    console.log('[API] Result:', result);
+    
+    // エラーチェック（複数の形式に対応）
+    if (result?.error || result?.Error) {
+      const error = result.error || result.Error;
+      throw new Error(error.message || error.Message || 'Unknown error');
     }
+    
     return result;
   } catch (error) {
-    console.error('API Error:', error);
+    console.error('[API] Error:', error);
     throw error;
   }
 }
