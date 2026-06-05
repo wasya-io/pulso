@@ -2,10 +2,13 @@
   import { sendRequest as sendRequestAPI } from './api/request.js'
   import { saveRequest as saveRequestAPI } from './api/collection.js'
   import CollectionSidebar from './components/collections/CollectionSidebar.svelte'
+  import EnvironmentSection from './components/environment/EnvironmentSection.svelte'
+  import EnvironmentModal from './components/environment/EnvironmentModal.svelte'
   import RequestEditor from './components/request/RequestEditor.svelte'
   import ResponseViewer from './components/response/ResponseViewer.svelte'
   import SaveRequestModal from './components/request/SaveRequestModal.svelte'
   import { collectionStore } from './services/stores/collectionStore.js'
+  import { environmentStore } from './services/stores/environmentStore.js'
 
   let method = 'GET'
   let url = 'https://httpbin.org/get'
@@ -19,13 +22,13 @@
   let selectedCollectionId = null
   let selectedNode = null
   let showSaveModal = false
+  let showEnvironmentModal = false
+  let currentEnvironment = null
   let collections = []
-  let currentCollection = null
 
   // Store の購読
   collectionStore.subscribe(state => {
     collections = state.collections
-    currentCollection = state.currentCollection
   })
 
   async function sendRequest() {
@@ -203,6 +206,67 @@
     }
   }
 
+  function handleNewEnvironment() {
+    currentEnvironment = null
+    showEnvironmentModal = true
+  }
+
+  function handleEditEnvironment(environment) {
+    currentEnvironment = environment
+    showEnvironmentModal = true
+  }
+
+  async function handleEnvironmentSubmit(name, variables) {
+    console.log('[handleEnvironmentSubmit]', { name, variables })
+    
+    try {
+      // Variables を API 用の形式に変換
+      const formattedVariables = variables.map(v => ({
+        Key: v.key,
+        Value: v.value,
+        IsSecret: v.isSecret || false,
+        Scope: 'environment'
+      }))
+
+      if (currentEnvironment) {
+        // 更新
+        const input = {
+          EnvironmentID: currentEnvironment.id || currentEnvironment.ID,
+          Name: name,
+          Variables: formattedVariables
+        }
+        await environmentStore.updateEnvironment(input)
+      } else {
+        // 新規作成
+        const input = {
+          Name: name,
+          Variables: formattedVariables
+        }
+        await environmentStore.createEnvironment(input)
+      }
+
+      showEnvironmentModal = false
+      currentEnvironment = null
+    } catch (err) {
+      console.error('[handleEnvironmentSubmit] Error:', err)
+      alert('環境の保存中にエラーが発生しました: ' + err.toString())
+    }
+  }
+
+  async function handleEnvironmentDelete() {
+    if (!currentEnvironment) return
+
+    try {
+      const environmentId = currentEnvironment.id || currentEnvironment.ID
+      await environmentStore.deleteEnvironment(environmentId)
+      showEnvironmentModal = false
+      currentEnvironment = null
+    } catch (err) {
+      console.error('[handleEnvironmentDelete] Error:', err)
+      alert('環境の削除中にエラーが発生しました: ' + err.toString())
+    }
+  }
+
   function getStatusClass(code) {
     if (code >= 200 && code < 300) return 'status-success'
     if (code >= 300 && code < 400) return 'status-redirect'
@@ -220,7 +284,13 @@
 </script>
 
 <div class="app-container">
-  <CollectionSidebar onSelectNode={handleSelectNode} />
+  <div class="sidebar-container">
+    <EnvironmentSection 
+      onNewEnvironment={handleNewEnvironment}
+      onEditEnvironment={handleEditEnvironment}
+    />
+    <CollectionSidebar onSelectNode={handleSelectNode} />
+  </div>
 
   <main class="main-content">
     <header class="app-header">
@@ -254,13 +324,34 @@
   onClose={() => showSaveModal = false}
   onSubmit={handleSaveSubmit}
   {collections}
-  {currentCollection}
+  currentCollection={null}
+/>
+
+<EnvironmentModal
+  isOpen={showEnvironmentModal}
+  onClose={() => {
+    showEnvironmentModal = false
+    currentEnvironment = null
+  }}
+  onSubmit={handleEnvironmentSubmit}
+  onDelete={currentEnvironment ? handleEnvironmentDelete : null}
+  environment={currentEnvironment}
 />
 
 <style>
   .app-container {
     display: flex;
     height: 100vh;
+    overflow: hidden;
+  }
+
+  .sidebar-container {
+    width: 300px;
+    height: 100vh;
+    background: #252525;
+    border-right: 1px solid #3a3a3a;
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
   }
 

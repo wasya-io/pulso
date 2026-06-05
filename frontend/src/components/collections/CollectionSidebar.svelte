@@ -164,10 +164,7 @@
 
 <style>
   .sidebar {
-    width: 300px;
-    height: 100vh;
-    background: #252525;
-    border-right: 1px solid #3a3a3a;
+    flex: 1;
     display: flex;
     flex-direction: column;
     overflow: hidden;

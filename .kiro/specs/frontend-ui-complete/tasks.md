@@ -20,11 +20,11 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 - [x] 10. タブ形式の RequestEditor を実装する
 - [x] 11. リクエストの保存機能を実装する
 - [x] 12. レスポンスの Tests タブを実装する
-- [ ] 13. EnvironmentSection をサイドバーに追加する
-- [ ] 14. EnvironmentModal を実装する
-- [ ] 15. 環境の作成・編集・削除機能を実装する
-- [ ] 16. アクティブ環境の切り替え機能を実装する
-- [ ] 17. Secret 変数のマスク表示を実装する
+- [x] 13. EnvironmentSection をサイドバーに追加する
+- [x] 14. EnvironmentModal を実装する
+- [x] 15. 環境の作成・編集・削除機能を実装する
+- [x] 16. アクティブ環境の切り替え機能を実装する
+- [x] 17. Secret 変数のマスク表示を実装する
 - [ ] 18. HistorySection をサイドバーに追加する
 - [ ] 19. HistoryModal を実装する
 - [ ] 20. 履歴の詳細表示を実装する
@@ -273,9 +273,9 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 
 ### Phase 3: 環境変数管理
 
-#### Task 13: EnvironmentSection をサイドバーに追加する
+#### Task 13: EnvironmentSection をサイドバーに追加する（完了 ✅）
 
-**Status**: Not Started
+**Status**: Completed
 
 **Description**: 
 - CollectionSidebar に EnvironmentSection を追加
@@ -283,16 +283,16 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 - [Edit] ボタンと [+ New] ボタンを配置
 
 **Files**:
-- `frontend/src/components/environments/EnvironmentSection.svelte`
-- `frontend/src/components/collections/CollectionSidebar.svelte`
+- `frontend/src/components/environment/EnvironmentSection.svelte`
+- `frontend/src/App.svelte`
 
 **Dependencies**: なし
 
 ---
 
-#### Task 14: EnvironmentModal を実装する
+#### Task 14: EnvironmentModal を実装する（完了 ✅）
 
-**Status**: Not Started
+**Status**: Completed
 
 **Description**: 
 - 環境名の入力フィールド
@@ -301,15 +301,15 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 - 作成/編集の両方に対応
 
 **Files**:
-- `frontend/src/components/environments/EnvironmentModal.svelte`
+- `frontend/src/components/environment/EnvironmentModal.svelte`
 
 **Dependencies**: Task 6
 
 ---
 
-#### Task 15: 環境の作成・編集・削除機能を実装する
+#### Task 15: 環境の作成・編集・削除機能を実装する（完了 ✅）
 
-**Status**: Not Started
+**Status**: Completed
 
 **Description**: 
 - 環境の作成: EnvironmentHandler.CreateEnvironment()
@@ -318,16 +318,17 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 - 削除時に ConfirmDialog を表示
 
 **Files**:
-- `frontend/src/components/environments/EnvironmentSection.svelte`
+- `frontend/src/components/environment/EnvironmentSection.svelte`
+- `frontend/src/components/environment/EnvironmentModal.svelte`
 - `frontend/src/services/stores/environmentStore.js`
 
 **Dependencies**: Task 13, 14
 
 ---
 
-#### Task 16: アクティブ環境の切り替え機能を実装する
+#### Task 16: アクティブ環境の切り替え機能を実装する（完了 ✅）
 
-**Status**: Not Started
+**Status**: Completed
 
 **Description**: 
 - ドロップダウンで環境を選択
@@ -336,19 +337,19 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 - リクエスト送信時にアクティブ環境の変数を適用（バックエンドで実施）
 
 **Files**:
-- `frontend/src/components/environments/EnvironmentSection.svelte`
+- `frontend/src/components/environment/EnvironmentSection.svelte`
 - `frontend/src/services/stores/environmentStore.js`
 
 **Dependencies**: Task 15
 
 ---
 
-#### Task 17: Secret 変数のマスク表示を実装する
+#### Task 17: Secret 変数のマスク表示を実装する（完了 ✅）
 
-**Status**: Not Started
+**Status**: Completed
 
 **Description**: 
-- KeyValueEditor で isSecret が true の場合、値を `•••••` で表示
+- KeyValueEditor で isSecret が true の場合、値を password 型で表示
 - 編集時は `type="password"` の入力フィールドを表示
 - 保存時に実際の値を送信
 
@@ -356,6 +357,8 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 - `frontend/src/components/common/KeyValueEditor.svelte`
 
 **Dependencies**: Task 6
+
+**Note**: Task 6 の実装時に既に含まれていました。
 
 ---
 
