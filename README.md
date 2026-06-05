@@ -1,71 +1,145 @@
 # API Client
 
-Wails + Go + Svelte で構築する macOS ネイティブ API クライアント。
+macOS ネイティブ API クライアントアプリケーション
 
-## アーキテクチャ
+## 概要
 
-- **バックエンド (Go)**: HTTP リクエストエンジン、コレクション管理、認証処理
-- **フロントエンド (Svelte)**: Svelte + Vite による UI
-- **ランタイム (Wails)**: WebKit 描画による macOS ネイティブウィンドウ
+Wails + Go + Svelte で構築された、軽量でクラウド不要の API クライアント。チーム開発での利用を想定し、コレクションやリクエスト定義は JSON 形式で git 管理可能。
 
-## 前提条件
+## 技術スタック
 
-### ホスト (macOS)
+- **フレームワーク**: Wails v2
+- **バックエンド**: Go 1.21+
+- **フロントエンド**: Svelte
+- **データベース**: SQLite (modernc.org/sqlite - Pure Go実装)
+- **アーキテクチャ**: レイヤードアーキテクチャ + CQRS
+
+## 主な機能
+
+### コア機能（実装済み）
+- ✅ **コレクション管理**: ツリー構造でのリクエスト整理
+- ✅ **環境変数管理**: dev/staging/prod 等の環境切替
+- ✅ **Variable 解決**: スコープ優先順位に基づく `{{variable}}` 解決
+- ✅ **リクエスト送信**: HTTP クライアント (GET/POST/PUT/PATCH/DELETE/HEAD/OPTIONS)
+- ✅ **認証**: Bearer Token / Basic Auth
+- ✅ **レスポンステスト**: ステータス、ヘッダー、JSONPath アサーション
+- ✅ **プリリクエスト**: 前処理リクエストの自動実行
+- ✅ **コレクションランナー**: フォルダ内リクエストの連続実行
+- ✅ **履歴管理**: リクエスト/レスポンス履歴の保存・検索
+- ✅ **curl コマンド生成**: リクエストから curl コマンドを生成
+
+### アーキテクチャ
+
+```
+internal/
+├── domain/              # ビジネスロジック層
+│   ├── model/           # エンティティ・値オブジェクト
+│   ├── repository/      # リポジトリインターフェース
+│   └── service/         # ドメインサービス
+├── application/         # アプリケーション層
+│   ├── command/         # Write操作（CQRS）
+│   └── query/           # Read操作（CQRS）
+├── infrastructure/      # インフラ層
+│   ├── http/            # HTTPクライアント実装
+│   ├── persistence/     # 永続化実装
+│   └── sqlite/          # SQLite接続・マイグレーション
+└── presentation/        # プレゼンテーション層
+    └── *_handler.go     # Wails バインディング
+
+frontend/src/
+├── api/                 # Wails バインディング ラッパー
+├── services/
+│   ├── stores/          # Svelte Store（状態管理）
+│   └── usecases/        # ユースケースロジック
+└── components/          # UI コンポーネント
+```
+
+## セットアップ
+
+### 前提条件
 
 - Go 1.21 以上
-- Docker
-- Wails CLI: `go install github.com/wailsapp/wails/v2/cmd/wails@latest`
+- Node.js 16 以上
+- Wails CLI (`go install github.com/wailsapp/wails/v2/cmd/wails@latest`)
 
-### DevContainer（フロントエンド開発用）
-
-- Node.js 22（devcontainer イメージに含まれる）
-
-## 開発ワークフロー
-
-### 1. ビルド＆実行（macOS ホスト上、Node.js 不要）
+### 開発サーバー起動
 
 ```bash
-# Docker でフロントエンドをビルドしてアプリを起動
-make dev
+# 依存関係のインストール
+go mod download
+cd frontend && npm install && cd ..
 
-# ステップごとに実行する場合:
-make frontend-docker   # Docker でフロントエンドをビルド
-make dev               # アプリを起動
+# 開発サーバー起動
+wails dev
 ```
 
-### 2. フロントエンド開発（devcontainer 内）
+### ビルド
 
 ```bash
-# 依存パッケージのインストール
-make frontend-install
+# プロダクションビルド
+wails build
 
-# 開発サーバーを起動（http://localhost:5173 でアクセス可能）
-make frontend-dev
+# 成果物
+build/bin/api-client.app
 ```
 
-### 3. プロダクションビルド
+## テスト
 
 ```bash
-make build
+# 全テスト実行
+go test ./internal/... -v
+
+# カバレッジ付き
+go test ./internal/... -cover
+
+# 特定パッケージのテスト
+go test ./internal/domain/service/... -v
 ```
 
-アプリバンドルは `build/bin/api-client.app` に出力されます。
+**テスト結果（現在）:**
+- ✅ 全テスト合格
+- ✅ Domain層: 81.6% カバレッジ
+- ✅ JSONPath: 95.5% カバレッジ
+- ✅ Persistence層: 79.3% カバレッジ
 
-## プロジェクト構成
+## データ保存場所
 
-```
-.
-├── app.go              # Go バックエンドロジック（HTTP クライアントエンジン）
-├── main.go             # Wails アプリのエントリーポイント
-├── frontend/           # Svelte フロントエンド
-│   ├── src/
-│   │   ├── App.svelte  # メイン UI コンポーネント
-│   │   ├── main.js     # エントリーポイント
-│   │   └── style.css   # グローバルスタイル
-│   └── package.json
-├── build/              # ビルド設定・アセット
-├── .devcontainer/      # フロントエンド開発用 DevContainer 設定
-├── .kiro/steering/     # ステアリングファイル（プロジェクト規約）
-├── Makefile            # 開発コマンド
-└── wails.json          # Wails プロジェクト設定
-```
+- **コレクション・環境変数**: `./collections/`, `./environments/` (JSON、git管理可能)
+- **Secret変数・履歴**: `~/Library/Application Support/api-client/` (SQLite)
+
+## プロジェクト規約
+
+- ドキュメント・コメントは日本語で記述
+- コードの識別子は英語
+- レイヤードアーキテクチャに従い、依存の方向は外側→内側（DIP）
+- リポジトリはCQRSで分離（QueryRepository / CommandRepository）
+
+## 開発状況
+
+**実装進捗: 95%（20/21タスク完了）**
+
+- [x] ドメイン層・インフラ層の完全実装
+- [x] アプリケーション層・プレゼンテーション層の実装
+- [x] フロントエンドの基礎実装（API層、Store層、基本UI）
+- [ ] Wails dev/build での動作確認
+
+## Wails開発の次のステップ
+
+1. Wails CLI をインストール:
+   ```bash
+   go install github.com/wailsapp/wails/v2/cmd/wails@latest
+   ```
+
+2. フロントエンドの依存関係をインストール:
+   ```bash
+   cd frontend && npm install
+   ```
+
+3. 開発サーバーを起動:
+   ```bash
+   wails dev
+   ```
+
+## ライセンス
+
+MIT

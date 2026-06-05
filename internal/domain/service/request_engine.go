@@ -12,19 +12,26 @@ import (
 
 // RequestEngine は HTTP リクエストの送信とレスポンスの受信を担うドメインサービス
 type RequestEngine struct {
-	httpClient HTTPClient
-	resolver   *VariableResolver
-	testRunner *TestRunner
-	jsonPath   *jsonpath.JSONPath
+	httpClient      HTTPClient
+	resolver        *VariableResolver
+	testRunner      *TestRunner
+	jsonPath        *jsonpath.JSONPath
+	requestResolver RequestResolver // プリリクエスト参照を解決するためのインターフェース
+}
+
+// RequestResolver はプリリクエスト参照を Request に解決するためのインターフェース
+type RequestResolver interface {
+	ResolveRequest(ctx context.Context, collectionID string, nodeID string) (*model.Request, *model.AppError)
 }
 
 // NewRequestEngine は新しい RequestEngine を生成する
-func NewRequestEngine(httpClient HTTPClient) *RequestEngine {
+func NewRequestEngine(httpClient HTTPClient, requestResolver RequestResolver) *RequestEngine {
 	return &RequestEngine{
-		httpClient: httpClient,
-		resolver:   NewVariableResolver(),
-		testRunner: NewTestRunner(),
-		jsonPath:   jsonpath.New(),
+		httpClient:      httpClient,
+		resolver:        NewVariableResolver(),
+		testRunner:      NewTestRunner(),
+		jsonPath:        jsonpath.New(),
+		requestResolver: requestResolver,
 	}
 }
 
@@ -36,10 +43,21 @@ type SendRequestInput struct {
 
 // SendRequestOutput はリクエスト送信の結果
 type SendRequestOutput struct {
-	Response    *HTTPResponse
-	TestResult  *TestResult
-	Extractions []ExtractionResult
-	Error       *model.AppError
+	Response      *HTTPResponse
+	TestResult    *TestResult
+	Extractions   []ExtractionResult
+	PreReqResults []PreReqResult
+	Error         *model.AppError
+}
+
+// PreReqResult はプリリクエストの実行結果
+type PreReqResult struct {
+	CollectionID string
+	NodeID       string
+	RequestName  string
+	Success      bool
+	Error        string
+	RuntimeVars  map[string]string // 抽出された変数
 }
 
 // ExtractionResult は値抽出の実行結果
@@ -63,7 +81,20 @@ const (
 // Variable 解決 → 認証ヘッダー付与 → HTTP 送信 → テスト実行 → 値抽出のパイプラインを実行する
 func (e *RequestEngine) Send(ctx context.Context, input SendRequestInput) SendRequestOutput {
 	output := SendRequestOutput{
-		Extractions: []ExtractionResult{},
+		Extractions:   []ExtractionResult{},
+		PreReqResults: []PreReqResult{},
+	}
+
+	// 0. プリリクエストの実行
+	if len(input.Request.PreRequests) > 0 {
+		runtimeVars, preReqResults, err := e.executePreRequests(ctx, input.Request.PreRequests, input.ResolveCtx, make(map[string]bool))
+		output.PreReqResults = preReqResults
+		if err != nil {
+			output.Error = err
+			return output
+		}
+		// プリリクエストから抽出された変数を ResolveCtx に追加
+		input.ResolveCtx.RuntimeVars = runtimeVars
 	}
 
 	// 1. 認証設定をバリデーション
@@ -401,6 +432,285 @@ func (e *RequestEngine) valueToString(value any) string {
 	default:
 		return fmt.Sprintf("%v", v)
 	}
+}
+
+// executePreRequests はプリリクエストを順番に実行する
+// 循環参照検出、再帰的解決、レスポンスからの変数抽出を行う
+func (e *RequestEngine) executePreRequests(
+	ctx context.Context,
+	preReqRefs []model.PreRequestRef,
+	baseResolveCtx ResolveContext,
+	visitedRefs map[string]bool,
+) (map[string]string, []PreReqResult, *model.AppError) {
+	runtimeVars := make(map[string]string)
+	results := []PreReqResult{}
+
+	for _, ref := range preReqRefs {
+		// 参照キーを作成（循環参照検出用）
+		refKey := ref.CollectionID + ":" + ref.NodeID
+
+		// 循環参照チェック
+		if visitedRefs[refKey] {
+			// 循環参照を検出
+			return nil, results, model.NewAppError(
+				model.ErrCircularReference,
+				"circular reference detected in pre-requests",
+				map[string]string{
+					"collectionId": ref.CollectionID,
+					"nodeId":       ref.NodeID,
+				},
+			)
+		}
+
+		// 訪問済みマークをコピー（バックトラック用）
+		newVisited := make(map[string]bool)
+		for k, v := range visitedRefs {
+			newVisited[k] = v
+		}
+		newVisited[refKey] = true
+
+		// プリリクエストを解決
+		preReq, err := e.requestResolver.ResolveRequest(ctx, ref.CollectionID, ref.NodeID)
+		if err != nil {
+			results = append(results, PreReqResult{
+				CollectionID: ref.CollectionID,
+				NodeID:       ref.NodeID,
+				RequestName:  "",
+				Success:      false,
+				Error:        err.Message,
+				RuntimeVars:  nil,
+			})
+			return nil, results, model.NewAppError(
+				model.ErrRefNotFound,
+				"pre-request reference not found",
+				map[string]string{
+					"collectionId": ref.CollectionID,
+					"nodeId":       ref.NodeID,
+					"error":        err.Message,
+				},
+			)
+		}
+
+		// 再帰深度チェック（訪問済みマップのサイズが最大深度を超えていないか）
+		if len(newVisited) > 10 {
+			return nil, results, model.NewAppError(
+				model.ErrDepthExceeded,
+				"pre-request nesting depth exceeded (max: 10)",
+				map[string]int{"depth": len(newVisited)},
+			)
+		}
+
+		// プリリクエスト自身のプリリクエストを再帰的に実行
+		preReqRuntimeVars := make(map[string]string)
+		if len(preReq.PreRequests) > 0 {
+			// 現在の runtimeVars を ResolveCtx に追加
+			nestedResolveCtx := baseResolveCtx
+			nestedResolveCtx.RuntimeVars = mergeMaps(runtimeVars, nestedResolveCtx.RuntimeVars)
+
+			vars, nestedResults, err := e.executePreRequests(ctx, preReq.PreRequests, nestedResolveCtx, newVisited)
+			results = append(results, nestedResults...)
+			if err != nil {
+				return nil, results, err
+			}
+			preReqRuntimeVars = vars
+		}
+
+		// プリリクエストを実行
+		preReqResolveCtx := baseResolveCtx
+		preReqResolveCtx.RuntimeVars = mergeMaps(mergeMaps(runtimeVars, preReqRuntimeVars), preReqResolveCtx.RuntimeVars)
+
+		preReqInput := SendRequestInput{
+			Request:    preReq,
+			ResolveCtx: preReqResolveCtx,
+		}
+
+		preReqOutput := e.sendWithoutPreRequests(ctx, preReqInput)
+
+		if preReqOutput.Error != nil {
+			// プリリクエスト失敗
+			results = append(results, PreReqResult{
+				CollectionID: ref.CollectionID,
+				NodeID:       ref.NodeID,
+				RequestName:  preReq.Name,
+				Success:      false,
+				Error:        preReqOutput.Error.Message,
+				RuntimeVars:  nil,
+			})
+			return nil, results, model.NewAppError(
+				model.ErrPreRequestFailed,
+				"pre-request failed",
+				map[string]any{
+					"collectionId": ref.CollectionID,
+					"nodeId":       ref.NodeID,
+					"requestName":  preReq.Name,
+					"error":        preReqOutput.Error.Message,
+				},
+			)
+		}
+
+		// レスポンスから変数を抽出
+		extractedVars := make(map[string]string)
+		for _, extraction := range preReqOutput.Extractions {
+			if extraction.Status == ExtractionSuccess {
+				extractedVars[extraction.VariableKey] = extraction.Value
+			}
+		}
+
+		// runtimeVars に追加
+		for k, v := range extractedVars {
+			runtimeVars[k] = v
+		}
+
+		results = append(results, PreReqResult{
+			CollectionID: ref.CollectionID,
+			NodeID:       ref.NodeID,
+			RequestName:  preReq.Name,
+			Success:      true,
+			Error:        "",
+			RuntimeVars:  extractedVars,
+		})
+	}
+
+	return runtimeVars, results, nil
+}
+
+// sendWithoutPreRequests はプリリクエストを実行せずにリクエストを送信する
+// executePreRequests 内で使用する（無限ループ防止）
+func (e *RequestEngine) sendWithoutPreRequests(ctx context.Context, input SendRequestInput) SendRequestOutput {
+	output := SendRequestOutput{
+		Extractions:   []ExtractionResult{},
+		PreReqResults: []PreReqResult{},
+	}
+
+	// 1. 認証設定をバリデーション
+	if err := e.validateAuth(input.Request.Auth); err != nil {
+		output.Error = err
+		return output
+	}
+
+	// 2. URL を解決
+	urlResult := e.resolver.Resolve(input.Request.URL, input.ResolveCtx)
+	if len(urlResult.Errors) > 0 {
+		output.Error = model.NewAppError(
+			model.ErrVariableUndefined,
+			fmt.Sprintf("failed to resolve URL: %s", urlResult.Errors[0].Message),
+			map[string]any{"errors": urlResult.Errors},
+		)
+		return output
+	}
+
+	// 3. URL をバリデーション
+	if err := validateURL(urlResult.ResolvedText); err != nil {
+		output.Error = err
+		return output
+	}
+
+	// 4. ヘッダーを解決
+	headers := make(map[string]string)
+	for _, h := range input.Request.Headers {
+		if !h.Enabled {
+			continue
+		}
+
+		// キーを解決
+		keyResult := e.resolver.Resolve(h.Key, input.ResolveCtx)
+		if len(keyResult.Errors) > 0 {
+			output.Error = model.NewAppError(
+				model.ErrVariableUndefined,
+				fmt.Sprintf("failed to resolve header key: %s", keyResult.Errors[0].Message),
+				map[string]any{"errors": keyResult.Errors},
+			)
+			return output
+		}
+
+		// 値を解決
+		valueResult := e.resolver.Resolve(h.Value, input.ResolveCtx)
+		if len(valueResult.Errors) > 0 {
+			output.Error = model.NewAppError(
+				model.ErrVariableUndefined,
+				fmt.Sprintf("failed to resolve header value: %s", valueResult.Errors[0].Message),
+				map[string]any{"errors": valueResult.Errors},
+			)
+			return output
+		}
+
+		headers[keyResult.ResolvedText] = valueResult.ResolvedText
+	}
+
+	// 5. 認証ヘッダーを付与
+	if err := e.addAuthHeader(input.Request.Auth, headers, input.ResolveCtx); err != nil {
+		output.Error = err
+		return output
+	}
+
+	// 6. リクエストボディを解決
+	var body []byte
+	if input.Request.Body != nil {
+		bodyResult := e.resolver.Resolve(input.Request.Body.Content, input.ResolveCtx)
+		if len(bodyResult.Errors) > 0 {
+			output.Error = model.NewAppError(
+				model.ErrVariableUndefined,
+				fmt.Sprintf("failed to resolve body: %s", bodyResult.Errors[0].Message),
+				map[string]any{"errors": bodyResult.Errors},
+			)
+			return output
+		}
+		body = []byte(bodyResult.ResolvedText)
+
+		// Content-Type ヘッダーを追加
+		if _, exists := headers["Content-Type"]; !exists {
+			headers["Content-Type"] = string(input.Request.Body.ContentType)
+		}
+	}
+
+	// 7. タイムアウトを設定
+	timeoutMs := input.Request.TimeoutMs
+	if timeoutMs == 0 {
+		timeoutMs = 30000 // デフォルト 30 秒
+	}
+
+	// 8. HTTP リクエストを送信
+	httpReq := &HTTPRequest{
+		Method:    string(input.Request.Method),
+		URL:       urlResult.ResolvedText,
+		Headers:   headers,
+		Body:      body,
+		TimeoutMs: timeoutMs,
+	}
+
+	response, err := e.httpClient.Do(ctx, httpReq)
+	if err != nil {
+		// エラーを分類して返す
+		output.Error = classifyHTTPError(err)
+		return output
+	}
+
+	output.Response = response
+
+	// 9. テストを実行
+	if len(input.Request.Tests) > 0 {
+		testResult := e.testRunner.Run(response, input.Request.Tests)
+		output.TestResult = &testResult
+	}
+
+	// 10. レスポンスから値を抽出
+	if len(input.Request.Extractions) > 0 {
+		extractions := e.extractValues(response, input.Request.Extractions)
+		output.Extractions = extractions
+	}
+
+	return output
+}
+
+// mergeMaps は複数の map を結合する（後の map の値が優先される）
+func mergeMaps(maps ...map[string]string) map[string]string {
+	result := make(map[string]string)
+	for _, m := range maps {
+		for k, v := range m {
+			result[k] = v
+		}
+	}
+	return result
 }
 
 // classifyHTTPError は HTTP エラーを分類する

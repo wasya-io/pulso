@@ -1,17 +1,27 @@
 package main
 
 import (
+	"api-client/internal/application/command"
+	"api-client/internal/application/query"
+	"api-client/internal/domain/service"
+	"api-client/internal/infrastructure/http"
+	"api-client/internal/infrastructure/persistence"
+	"api-client/internal/infrastructure/sqlite"
+	"api-client/internal/presentation"
 	"context"
-	"fmt"
-	"io"
-	"net/http"
-	"strings"
-	"time"
+	"log"
 )
 
 // App struct
 type App struct {
 	ctx context.Context
+
+	// Handlers (Wails バインディング)
+	CollectionHandler  *presentation.CollectionHandler
+	RequestHandler     *presentation.RequestHandler
+	EnvironmentHandler *presentation.EnvironmentHandler
+	HistoryHandler     *presentation.HistoryHandler
+	RunnerHandler      *presentation.RunnerHandler
 }
 
 // NewApp creates a new App application struct
@@ -23,72 +33,89 @@ func NewApp() *App {
 // so we can call the runtime methods
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+
+	// SQLite 接続とマイグレーション
+	if err := a.initializeDatabase(); err != nil {
+		log.Fatalf("Failed to initialize database: %v", err)
+	}
+
+	// DI ワイヤリング
+	a.wireHandlers()
 }
 
-// RequestResult holds the response data returned to the frontend
-type RequestResult struct {
-	StatusCode int    `json:"statusCode"`
-	Status     string `json:"status"`
-	Headers    string `json:"headers"`
-	Body       string `json:"body"`
-	Duration   int64  `json:"duration"` // milliseconds
-	Error      string `json:"error,omitempty"`
+// initializeDatabase は SQLite 接続とマイグレーションを実行する
+func (a *App) initializeDatabase() error {
+	// SQLite 接続は各リポジトリで必要になるため、ここでグローバル接続を作成
+	// （実際には各リポジトリが Connection を共有する）
+	_, err := sqlite.NewConnection("")
+	if err != nil {
+		return err
+	}
+	return nil
 }
 
-// SendRequest sends an HTTP request and returns the result
-func (a *App) SendRequest(method, url, body string) RequestResult {
-	start := time.Now()
-
-	client := &http.Client{
-		Timeout: 30 * time.Second,
-	}
-
-	var reqBody io.Reader
-	if body != "" {
-		reqBody = strings.NewReader(body)
-	}
-
-	req, err := http.NewRequest(method, url, reqBody)
+// wireHandlers は全 Handler の DI ワイヤリングを構築する
+func (a *App) wireHandlers() {
+	// SQLite 接続を作成
+	conn, err := sqlite.NewConnection("")
 	if err != nil {
-		return RequestResult{Error: fmt.Sprintf("Failed to create request: %v", err)}
+		log.Fatalf("Failed to create SQLite connection: %v", err)
 	}
 
-	if body != "" {
-		req.Header.Set("Content-Type", "application/json")
-	}
-
-	resp, err := client.Do(req)
+	// Infrastructure 層: リポジトリ実装
+	collectionRepo, err := persistence.NewJSONCollectionRepository("./collections")
 	if err != nil {
-		return RequestResult{
-			Error:    fmt.Sprintf("Request failed: %v", err),
-			Duration: time.Since(start).Milliseconds(),
-		}
+		log.Fatalf("Failed to create collection repository: %v", err)
 	}
-	defer resp.Body.Close()
-
-	respBody, err := io.ReadAll(resp.Body)
+	
+	environmentRepo, err := persistence.NewJSONEnvironmentRepository("./environments")
 	if err != nil {
-		return RequestResult{
-			StatusCode: resp.StatusCode,
-			Status:     resp.Status,
-			Error:      fmt.Sprintf("Failed to read response body: %v", err),
-			Duration:   time.Since(start).Milliseconds(),
-		}
+		log.Fatalf("Failed to create environment repository: %v", err)
 	}
+	
+	secretRepo := persistence.NewSQLiteSecretRepository(conn.DB())
+	historyRepo := persistence.NewSQLiteHistoryRepository(conn.DB())
+	httpClient := http.NewClient()
 
-	// Format headers
-	var headers strings.Builder
-	for key, values := range resp.Header {
-		for _, value := range values {
-			headers.WriteString(fmt.Sprintf("%s: %s\n", key, value))
-		}
-	}
+	// Domain 層: サービス
+	variableResolver := service.NewVariableResolver()
+	testRunner := service.NewTestRunner()
+	requestResolver := command.NewRequestResolver(collectionRepo)
+	requestEngine := service.NewRequestEngine(httpClient, requestResolver)
+	collectionRunner := service.NewCollectionRunner(requestEngine)
 
-	return RequestResult{
-		StatusCode: resp.StatusCode,
-		Status:     resp.Status,
-		Headers:    headers.String(),
-		Body:       string(respBody),
-		Duration:   time.Since(start).Milliseconds(),
-	}
+	// Application 層: Command
+	collectionCommands := command.NewCollectionCommands(collectionRepo, collectionRepo)
+	requestCommands := command.NewRequestCommands(
+		requestEngine,
+		historyRepo,
+		collectionRepo,
+		environmentRepo,
+		secretRepo,
+	)
+	environmentCommands := command.NewEnvironmentCommands(
+		environmentRepo,
+		environmentRepo,
+		secretRepo,
+	)
+
+	// Application 層: Query
+	collectionQueries := query.NewCollectionQueries(collectionRepo)
+	environmentQueries := query.NewEnvironmentQueries(
+		environmentRepo,
+		secretRepo,
+		collectionRepo,
+	)
+	historyQueries := query.NewHistoryQueries(historyRepo)
+
+	// Presentation 層: Handler
+	a.CollectionHandler = presentation.NewCollectionHandler(collectionCommands, collectionQueries)
+	a.RequestHandler = presentation.NewRequestHandler(requestCommands)
+	a.EnvironmentHandler = presentation.NewEnvironmentHandler(environmentCommands, environmentQueries)
+	a.HistoryHandler = presentation.NewHistoryHandler(historyQueries)
+	a.RunnerHandler = presentation.NewRunnerHandler(collectionRunner)
+
+	// 使用されていない変数の警告を回避（将来的に使用される）
+	_ = variableResolver
+	_ = testRunner
 }
