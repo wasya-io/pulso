@@ -1,5 +1,7 @@
 <script>
-  import { Folder, FolderOpen, FileText, ChevronRight, ChevronDown, FolderPlus, Trash2 } from 'lucide-svelte';
+  import { ChevronRight, ChevronDown } from 'lucide-svelte';
+  import FolderIcon from '../common/icons/FolderIcon.svelte';
+  import RequestIcon from '../common/icons/RequestIcon.svelte';
   import ContextMenu from '../common/ContextMenu.svelte';
   import ConfirmDialog from '../common/ConfirmDialog.svelte';
   import { collectionStore } from '../../services/stores/collectionStore.js';
@@ -7,6 +9,7 @@
   export let node;
   export let collectionId;
   export let level = 0;
+  export let selectedNodeId = null;  // 選択中ノード ID
   export let onSelect = (node) => {};
   export let onAddFolder = (nodeId) => {};
 
@@ -61,6 +64,7 @@
 
   $: indent = level * 14;
   $: hasChildren = node.children && node.children.length > 0;
+  $: isSelected = node.type === 'request' && node.id === selectedNodeId;
   $: confirmMessage = node.type === 'folder'
     ? `フォルダ「${node.name}」を削除しますか？\n中のリクエストもすべて削除されます。`
     : `リクエスト「${node.name}」を削除しますか？`;
@@ -71,6 +75,7 @@
     class="node-row"
     class:is-folder={node.type === 'folder'}
     class:is-request={node.type === 'request'}
+    class:is-selected={isSelected}
     style="padding-left: {indent + 8}px"
     on:click={handleClick}
     on:keydown={(e) => e.key === 'Enter' && handleClick()}
@@ -92,13 +97,9 @@
     <!-- アイコン -->
     <span class="node-icon" class:folder-icon={node.type === 'folder'} class:request-icon={node.type === 'request'}>
       {#if node.type === 'folder'}
-        {#if expanded}
-          <FolderOpen size={14} />
-        {:else}
-          <Folder size={14} />
-        {/if}
+        <FolderIcon size={22} selected={expanded} />
       {:else}
-        <FileText size={14} />
+        <RequestIcon size={22} selected={isSelected} />
       {/if}
     </span>
 
@@ -112,6 +113,7 @@
           node={child}
           {collectionId}
           level={level + 1}
+          {selectedNodeId}
           {onSelect}
           {onAddFolder}
         />
@@ -161,6 +163,20 @@
     outline-offset: -1px;
   }
 
+  .is-selected {
+    background: var(--color-accent-dim);
+    box-shadow: inset 2px 0 0 var(--color-accent); /* border-leftの代わりにbox-shadowでレイアウトに影響なし */
+  }
+
+  .is-selected .node-name {
+    color: #a5b4fc;
+    font-weight: 500;
+  }
+
+  .is-selected .request-icon {
+    color: var(--color-accent);
+  }
+
   .chevron {
     width: 14px;
     height: 14px;
@@ -172,8 +188,8 @@
   }
 
   .node-icon {
-    width: 16px;
-    height: 16px;
+    width: 22px;
+    height: 22px;
     display: flex;
     align-items: center;
     justify-content: center;
