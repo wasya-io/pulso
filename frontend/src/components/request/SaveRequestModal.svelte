@@ -13,16 +13,21 @@
   export let onSubmit = (name, collectionId, parentId) => {};
   export let collections = [];
   export let currentCollection = null;
+  export let initialCollectionId = null;  // コレクション右クリックからの初期選択
 
   let name = '';
-  let selectedCollectionId = currentCollection?.id || '';
+  let selectedCollectionId = currentCollection?.id || initialCollectionId || '';
   let selectedParentId = '';
-  let loadedCollection = null;  // 選択中コレクションの詳細（ノードツリー付き）
+  let loadedCollection = null;
   let folderLoading = false;
 
-  // collections が変更されたら selectedCollectionId を初期化
+  // collections または initialCollectionId が変わったら selectedCollectionId を初期化
   $: if (collections.length > 0 && !selectedCollectionId) {
-    selectedCollectionId = collections[0].id;
+    selectedCollectionId = initialCollectionId || collections[0].id;
+  }
+  // isOpen が true になったとき initialCollectionId を反映
+  $: if (isOpen && initialCollectionId) {
+    selectedCollectionId = initialCollectionId;
   }
 
   // selectedCollectionId が変わったらフォルダ一覧を再取得

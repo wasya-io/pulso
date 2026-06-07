@@ -77,6 +77,19 @@ func (h *CollectionHandler) SaveRequest(input command.SaveRequestInput) command.
 	return h.commands.SaveRequest(context.Background(), input)
 }
 
+// UpdateRequest は既存のリクエストノードを上書き更新する
+func (h *CollectionHandler) UpdateRequest(input command.UpdateRequestInput) command.UpdateRequestOutput {
+	log.Printf("[CollectionHandler] UpdateRequest called: collectionID=%s, nodeID=%s, name=%s",
+		input.CollectionID, input.NodeID, input.Name)
+	result := h.commands.UpdateRequest(context.Background(), input)
+	if result.Error != nil {
+		log.Printf("[CollectionHandler] UpdateRequest error: %+v", result.Error)
+	} else {
+		log.Printf("[CollectionHandler] UpdateRequest success")
+	}
+	return result
+}
+
 // DeleteNode はコレクション内のノードを削除する
 func (h *CollectionHandler) DeleteNode(collectionID string, nodeID string) command.DeleteNodeOutput {
 	log.Printf("[CollectionHandler] DeleteNode called: collectionID=%s, nodeID=%s", collectionID, nodeID)

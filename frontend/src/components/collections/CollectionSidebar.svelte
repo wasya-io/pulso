@@ -9,6 +9,8 @@
   import ContextMenu from '../common/ContextMenu.svelte';
 
   export let onSelectNode = (collectionId, node) => {};
+  export let selectedNodeId = null;
+  export let onNewRequest = (collectionId) => {};  // 新規リクエスト作成をApp側に伝える
 
   let collections = [];
   let currentCollection = null;
@@ -28,23 +30,12 @@
   let showFolderModal = false;
   let folderTargetCollectionId = null;
 
-  // Store の購読
+  // Store の購読（selectedCollectionId はここでは変更しない）
   collectionStore.subscribe(state => {
     collections = state.collections;
     loading = state.loading;
-
-    const prev = currentCollection;
     currentCollection = state.currentCollection;
-
-    // Save などで外部から currentCollection が変わった場合のみ selectedCollectionId を同期
-    // （手動クリックによるトグルは handleSelectCollection で直接管理する）
-    if (currentCollection && currentCollection.id !== prev?.id) {
-      selectedCollectionId = currentCollection.id;
-    }
-    if (!currentCollection && prev) {
-      // clearCurrentCollection 以外の外部リセットに対応
-      selectedCollectionId = null;
-    }
+    selectedCollectionId = state.selectedCollectionId;
   });
 
   onMount(async () => {
@@ -54,12 +45,11 @@
   async function handleSelectCollection(collectionId) {
     // 既に選択済みのコレクションをクリックしたら折りたたむ
     if (selectedCollectionId === collectionId) {
-      selectedCollectionId = null;
       collectionStore.clearCurrentCollection();
       return;
     }
-    selectedCollectionId = collectionId;
-    await collectionStore.loadCollection(collectionId);
+    // select=true でユーザー操作による選択を明示する
+    await collectionStore.loadCollection(collectionId, true);
   }
 
   function handleNewCollection() {
@@ -72,8 +62,7 @@
       const result = await collectionStore.createCollection(name);
       console.log('[CollectionSidebar] Collection created:', result);
       showCollectionModal = false;
-      selectedCollectionId = result.id;
-      await collectionStore.loadCollection(result.id);
+      await collectionStore.loadCollection(result.id, true);
     } catch (error) {
       console.error('[CollectionSidebar] Failed to create collection:', error);
       alert('コレクションの作成に失敗しました: ' + error.message);
@@ -119,17 +108,23 @@
   // コレクションを右クリックしてコンテキストメニューを表示
   function handleContextMenu(event, collectionId) {
     event.preventDefault();
+    event.stopPropagation();
     contextMenuX = event.clientX;
     contextMenuY = event.clientY;
     contextMenuItems = [
       {
         label: 'フォルダを作成',
-        icon: '📁',
+        icon: 'folder-plus',
         action: () => openFolderModal(collectionId),
       },
       {
+        label: '新規リクエスト',
+        icon: 'file-plus',
+        action: () => onNewRequest(collectionId),
+      },
+      {
         label: '削除',
-        icon: '🗑️',
+        icon: 'trash',
         danger: true,
         action: () => handleDeleteCollection(collectionId),
       },
@@ -212,6 +207,7 @@
     <div class="tree-container">
       <CollectionTree 
         collection={currentCollection}
+        {selectedNodeId}
         onSelectNode={handleNodeSelect}
       />
     </div>
@@ -282,11 +278,11 @@
     padding: 1rem;
     text-align: center;
     color: var(--color-text-muted);
-    font-size: 0.8125rem;
+    font-size: 0.9rem;
   }
 
   .empty .hint {
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     color: var(--color-text-dim);
     margin-top: 0.375rem;
   }
@@ -294,7 +290,7 @@
   .collection-item {
     display: flex;
     align-items: center;
-    padding: 6px 12px;
+    padding: 8px 12px;
     cursor: pointer;
     transition: background 0.12s;
     border-left: 2px solid transparent;
@@ -311,7 +307,7 @@
 
   .collection-name {
     flex: 1;
-    font-size: 0.8125rem;
+    font-size: 0.9rem;
     font-weight: 500;
     color: var(--color-text);
     overflow: hidden;

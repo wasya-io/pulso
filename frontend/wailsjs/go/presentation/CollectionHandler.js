@@ -37,3 +37,7 @@ export function ReorderNodes(arg1, arg2, arg3) {
 export function SaveRequest(arg1) {
   return window['go']['presentation']['CollectionHandler']['SaveRequest'](arg1);
 }
+
+export function UpdateRequest(arg1) {
+  return window['go']['presentation']['CollectionHandler']['UpdateRequest'](arg1);
+}

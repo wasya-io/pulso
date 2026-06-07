@@ -157,8 +157,8 @@
   .history-item {
     background-color: #2a2a2a;
     border-radius: 4px;
-    padding: 0.5rem;
-    font-size: 0.75rem;
+    padding: 0.625rem;
+    font-size: 0.875rem;
     cursor: pointer;
     transition: background-color 0.2s;
     flex-shrink: 0;
@@ -210,6 +210,7 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    font-size: 0.8rem;
   }
 
   .item-footer {
@@ -217,7 +218,7 @@
     justify-content: space-between;
     align-items: center;
     color: #888;
-    font-size: 0.7rem;
+    font-size: 0.75rem;
   }
 
   .actions {

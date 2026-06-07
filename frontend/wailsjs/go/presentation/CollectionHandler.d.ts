@@ -20,3 +20,5 @@ export function MoveNode(arg1:string,arg2:string,arg3:string):Promise<command.Mo
 export function ReorderNodes(arg1:string,arg2:string,arg3:Array<string>):Promise<command.ReorderNodesOutput>;
 
 export function SaveRequest(arg1:command.SaveRequestInput):Promise<command.SaveRequestOutput>;
+
+export function UpdateRequest(arg1:command.UpdateRequestInput):Promise<command.UpdateRequestOutput>;

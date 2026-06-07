@@ -192,8 +192,38 @@ func (c *Collection) AddRequest(name string, parentID string, request *Request) 
 	return reqNode, nil
 }
 
+// UpdateRequest は既存のリクエストノードの内容（名前・リクエスト）を更新する
+func (c *Collection) UpdateRequest(nodeID string, name string, request *Request) *AppError {
+	if err := ValidateName(name, MinNodeNameLen, MaxNodeNameLen); err != nil {
+		return err
+	}
+	if updated := c.updateRequestInNodes(nodeID, name, request, &c.RootNodes); !updated {
+		return NewAppError(ErrNodeNotFound, "node not found", map[string]string{"nodeID": nodeID})
+	}
+	c.UpdatedAt = time.Now()
+	return nil
+}
+
+func (c *Collection) updateRequestInNodes(nodeID string, name string, request *Request, nodes *[]Node) bool {
+	for i := range *nodes {
+		if (*nodes)[i].ID == nodeID {
+			if (*nodes)[i].Type != NodeTypeRequest {
+				return false
+			}
+			(*nodes)[i].Name = name
+			(*nodes)[i].Request = request
+			return true
+		}
+		if (*nodes)[i].Type == NodeTypeFolder && len((*nodes)[i].Children) > 0 {
+			if c.updateRequestInNodes(nodeID, name, request, &(*nodes)[i].Children) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // MoveNode はノードを別の親に移動する
-// newParentID が空文字列の場合はルートに移動する
 func (c *Collection) MoveNode(nodeID string, newParentID string) *AppError {
 	// まず移動対象ノードを検索（削除前に検証するため）
 	nodeToMove, _ := c.findNode(nodeID, c.RootNodes, 0)

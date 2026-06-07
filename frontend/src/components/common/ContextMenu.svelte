@@ -1,5 +1,5 @@
 <script>
-  import { FolderPlus, Trash2 } from 'lucide-svelte';
+  import { FolderPlus, Trash2, FilePlus } from 'lucide-svelte';
 
   /**
    * 右クリックで表示する汎用コンテキストメニュー。
@@ -34,14 +34,14 @@
     const handleKey = (event) => {
       if (event.key === 'Escape') onClose();
     };
-    document.addEventListener('mousedown', handle, true);
-    document.addEventListener('contextmenu', handle, true);
-    document.addEventListener('keydown', handleKey, true);
+    // click（左クリック確定後）で外側クリックを検知して閉じる
+    // contextmenu は除外（右クリックで開いた直後に document の contextmenu が伝播して即閉じるため）
+    document.addEventListener('click', handle, false);
+    document.addEventListener('keydown', handleKey, false);
     return {
       destroy() {
-        document.removeEventListener('mousedown', handle, true);
-        document.removeEventListener('contextmenu', handle, true);
-        document.removeEventListener('keydown', handleKey, true);
+        document.removeEventListener('click', handle, false);
+        document.removeEventListener('keydown', handleKey, false);
       }
     };
   }
@@ -66,6 +66,8 @@
         <span class="item-icon">
           {#if item.icon === 'folder-plus'}
             <FolderPlus size={13} />
+          {:else if item.icon === 'file-plus'}
+            <FilePlus size={13} />
           {:else if item.icon === 'trash'}
             <Trash2 size={13} />
           {/if}
@@ -93,11 +95,11 @@
     align-items: center;
     gap: 8px;
     width: 100%;
-    padding: 6px 10px;
+    padding: 7px 12px;
     border: none;
     background: none;
     color: var(--color-text);
-    font-size: 0.8125rem;
+    font-size: 0.9rem;
     font-family: inherit;
     text-align: left;
     cursor: pointer;

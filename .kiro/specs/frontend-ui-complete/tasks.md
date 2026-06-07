@@ -33,15 +33,15 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 - [x] 23. コレクションと履歴をタブ分離する
 - [x] 24. 履歴のページング問題を修正する
 - [x] 25. リクエスト中のUI改善を実装する
-- [ ] 26. RunnerPanel を実装する
-- [ ] 27. RunnerProgressModal を実装する
-- [ ] 28. RunnerResultModal を実装する
-- [ ] 29. ノードの移動機能を実装する
+- [x] 26. RunnerPanel を実装する
+- [x] 27. RunnerProgressModal を実装する
+- [x] 28. RunnerResultModal を実装する
+- [x] 29. ノードの移動機能を実装する（ドラッグ&ドロップ）
 - [ ] 30. Tests タブを実装する
 - [ ] 31. Pre-request タブを実装する
 - [ ] 32. Extractions タブを実装する
 - [ ] 33. curl コマンド生成機能を実装する
-- [ ] 34. 変数の自動補完機能を実装する
+- [x] 34. 変数の自動補完機能を実装する
 
 ---
 
@@ -593,21 +593,25 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 
 ### Phase 6: 高度な機能（オプション）
 
-#### Task 29: ノードの移動機能を実装する
+#### Task 29: ノードの移動機能を実装する（完了 ✅）
 
-**Status**: Not Started
+**Status**: Completed
 
 **Description**: 
-- ノード（フォルダ/リクエスト）をドラッグ＆ドロップで移動
-- CollectionHandler.MoveNode() を呼び出し
-- ツリーを更新
+- TreeNode にドラッグ&ドロップ実装（HTML5 Drag and Drop API）
+- `dragState.js` でドラッグ中ノード情報をグローバル共有
+- ドロップ位置（before/into/after）をホバー位置で判定し視覚的にインジケーター表示
+- フォルダへの `into` ドロップで 600ms 後に自動展開
+- 同一親内の並び替えは `ReorderNodes` API で正確な位置に反映
+- 異なる親からの移動は `MoveNode` → `ReorderNodes` の2段階処理
+- ルートエリアへのドロップでルート直下に移動
 
 **Files**:
 - `frontend/src/components/collections/TreeNode.svelte`
+- `frontend/src/components/collections/CollectionTree.svelte`
+- `frontend/src/components/collections/dragState.js`（新規）
 
 **Dependencies**: なし
-
-**Priority**: Medium
 
 ---
 
@@ -683,22 +687,29 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 
 ---
 
-#### Task 30: 変数の自動補完機能を実装する
+#### Task 34: 変数の自動補完機能を実装する（完了 ✅）
 
-**Status**: Not Started
+**Status**: Completed
 
 **Description**: 
-- URL やヘッダーの入力時に `{{` を入力すると候補を表示
-- 利用可能な変数をドロップダウンで表示
-- 選択すると `{{変数名}}` を挿入
+- URL・ヘッダー・クエリパラメータ値・Auth 入力欄で `{{` を入力すると候補表示
+- `EnvVarInput.svelte`（contenteditable div）で `{{VAR}}` をアンバー色でハイライト
+- ↑↓で候補移動、Enter で確定、Esc で閉じる
+- Body エディタは CodeMirror 6 に移行
+  - JSON 構文ハイライト・リアルタイム lint（空時はエラー非表示）
+  - `{{VAR}}` ハイライト＋環境変数補完（`jsonLanguage.data.of` で組み込み補完と共存）
+- 候補リストは `position: fixed` で overflow クリッピングを回避
+- クイックリクエスト時もアクティブ環境変数を解決するよう Go 側を修正
 
 **Files**:
-- `frontend/src/components/common/VariableAutocomplete.svelte`
+- `frontend/src/components/common/EnvVarInput.svelte`（新規）
+- `frontend/src/components/common/JsonEditor.svelte`（新規）
+- `frontend/src/services/envVarCompletions.js`（新規）
+- `frontend/src/components/common/KeyValueEditor.svelte`
 - `frontend/src/components/request/RequestEditor.svelte`
+- `internal/application/command/request_commands.go`
 
 **Dependencies**: Task 10, 16
-
-**Priority**: Low
 
 ---
 
@@ -735,4 +746,20 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 
 ---
 
-**最終更新**: 2026-06-05
+**最終更新**: 2026-06-08
+
+### 追加実装済み機能（タスク番号なし）
+
+以下はタスクリスト外で実装された機能：
+
+- **コレクション操作の右クリックコンテキストメニュー化** — コレクション名重複表示と＋Folderボタンを廃止、右クリックでメニュー表示
+- **フォルダ・リクエストの削除機能** — TreeNode 右クリック→削除（ConfirmDialog付き）、Go側 `DeleteNode` 実装
+- **リクエストの上書き保存** — 選択中リクエストの Save で上書き、Go側 `UpdateRequest` 実装
+- **コレクションのトグル展開** — 再クリックで折りたたみ
+- **選択状態のビジュアル表示** — 選択リクエストの左ボーダーハイライト
+- **未保存インジケーター** — スナップショット比較による `isDirty` 表示
+- **ブレッドクラム表示** — コレクション→フォルダ→リクエスト名のパス表示
+- **新規リクエスト機能** — New ボタン・×ボタン・右クリックメニューから作成
+- **UIデザイン刷新** — Inter フォント・Lucide アイコン・メソッドバッジカラー・CSS デザイントークン
+- **フォントサイズ調整** — ベース 13px → 15px、全体バランス調整
+- **デバッグパネル削除**

@@ -1,6 +1,6 @@
 <script>
   import { sendRequest as sendRequestAPI } from './api/request.js'
-  import { saveRequest as saveRequestAPI } from './api/collection.js'
+  import { saveRequest as saveRequestAPI, updateRequest as updateRequestAPI } from './api/collection.js'
   import CollectionSidebar from './components/collections/CollectionSidebar.svelte'
   import EnvironmentSection from './components/environment/EnvironmentSection.svelte'
   import EnvironmentModal from './components/environment/EnvironmentModal.svelte'
@@ -36,9 +36,65 @@
   let collections = []
   let sidebarTab = 'collections' // 'collections' | 'history'
 
+  // 未保存状態の管理
+  let savedSnapshot = null
+  let isDirty = false
+
+  function takeSnapshot() {
+    savedSnapshot = JSON.stringify({ method, url, requestBody, headers, queryParams, auth, timeoutMs })
+    isDirty = false
+  }
+
+  // method/url/body など編集されたら isDirty を立てる
+  // （$: による再計算ではなく、各バインド変数の変化を個別に追跡）
+  $: if (savedSnapshot !== null) {
+    const current = JSON.stringify({ method, url, requestBody, headers, queryParams, auth, timeoutMs })
+    isDirty = current !== savedSnapshot
+  }
+
+  // ブレッドクラムの構築
+  // コレクション名 > フォルダ名... > リクエスト名
+  let currentCollectionData = null
+
+  $: breadcrumb = (() => {
+    if (!selectedNode || selectedNode.type !== 'request') return []
+    const parts = []
+
+    // コレクション名
+    const col = collections.find(c => c.id === selectedCollectionId)
+    if (col) parts.push({ label: col.name, type: 'collection' })
+
+    // フォルダパスを再帰的に検索（ルート直下の場合は null が返る）
+    if (currentCollectionData?.nodes) {
+      const folderPath = findFolderPath(currentCollectionData.nodes, selectedNode.id)
+      if (folderPath) {
+        for (const folder of folderPath) {
+          parts.push({ label: folder.name, type: 'folder' })
+        }
+      }
+    }
+
+    // リクエスト名
+    parts.push({ label: selectedNode.name, type: 'request' })
+    return parts
+  })()
+
+  // ノードIDに至るフォルダパスを返す（フォルダノードの配列）
+  function findFolderPath(nodes, targetId, path = []) {
+    for (const node of nodes) {
+      if (node.id === targetId) return path
+      if (node.type === 'folder' && node.children?.length) {
+        const found = findFolderPath(node.children, targetId, [...path, node])
+        if (found !== null) return found
+      }
+    }
+    return null
+  }
+
   // Store の購読
   collectionStore.subscribe(state => {
     collections = state.collections
+    currentCollectionData = state.currentCollection
   })
 
   async function sendRequest() {
@@ -90,7 +146,7 @@
 
       const input = {
         CollectionID: selectedCollectionId || '',
-        NodeID: selectedNode?.ID || '',
+        NodeID: selectedNode?.id || '',
         Request: request
       }
       
@@ -134,20 +190,89 @@
     selectedCollectionId = collectionId
     selectedNode = node
     
-    if (node.Type === 'request' && node.Request) {
-      // ノードのリクエスト情報を表示エリアに読み込む
-      method = node.Request.Method || 'GET'
-      url = node.Request.URL || ''
-      requestBody = node.Request.Body?.Content || ''
-      headers = node.Request.Headers || []
-      queryParams = node.Request.QueryParams || []
-      auth = node.Request.Auth || { type: 'none', token: '', username: '', password: '' }
-      timeoutMs = node.Request.TimeoutMs || 0
+    if (node.type === 'request' && node.request) {
+      method = node.request.method || 'GET'
+      url = node.request.url || ''
+      requestBody = node.request.body?.content || ''
+      headers = (node.request.headers || []).map(h => ({ key: h.key, value: h.value, enabled: h.enabled ?? true }))
+      queryParams = (node.request.queryParams || []).map(q => ({ key: q.key, value: q.value, enabled: q.enabled ?? true }))
+      auth = node.request.auth || { type: 'none', token: '', username: '', password: '' }
+      timeoutMs = node.request.timeoutMs || 0
+      // 選択直後にスナップショットを取る（未保存判定の基準）
+      takeSnapshot()
     }
   }
 
   function handleSave() {
+    // 既存リクエストが選択されている場合は上書き保存、それ以外は Save As ダイアログ
+    if (selectedNode && selectedNode.type === 'request') {
+      handleUpdateRequest()
+    } else {
+      showSaveModal = true
+    }
+  }
+
+  // 新規リクエスト: 選択を解除してエディタをデフォルト状態に戻す
+  function handleNew() {
+    selectedNode = null
+    selectedCollectionId = null
+    method = 'GET'
+    url = ''
+    requestBody = ''
+    headers = []
+    queryParams = []
+    auth = { type: 'none', token: '', username: '', password: '' }
+    timeoutMs = 0
+    response = null
+    testResult = null
+    savedSnapshot = null
+    isDirty = false
+  }
+
+  // コレクション右クリック → 新規リクエスト
+  // エディタをリセットしてから Save As ダイアログを指定コレクション初期選択で開く
+  let saveModalInitialCollectionId = null
+  function handleNewRequest(collectionId) {
+    handleNew()
+    saveModalInitialCollectionId = collectionId
     showSaveModal = true
+  }
+
+  async function handleUpdateRequest() {
+    // 選択中のリクエストノードを上書き更新する
+    try {
+      const enabledHeaders = headers.filter(h => h.enabled).map(h => ({ key: h.key, value: h.value, enabled: h.enabled }))
+      const enabledQueryParams = queryParams.filter(q => q.enabled).map(q => ({ key: q.key, value: q.value, enabled: q.enabled }))
+      const authConfig = auth.type !== 'none'
+        ? { type: auth.type, token: auth.token || '', username: auth.username || '', password: auth.password || '' }
+        : null
+
+      const request = {
+        method,
+        url,
+        headers: enabledHeaders,
+        queryParams: enabledQueryParams,
+        body: requestBody ? { contentType: 'application/json', content: requestBody } : null,
+        auth: authConfig,
+        preRequests: [],
+        extractions: [],
+        tests: [],
+        variables: [],
+        timeoutMs,
+      }
+
+      await collectionStore.updateRequest({
+        collectionId: selectedCollectionId,
+        nodeId: selectedNode.id,
+        name: selectedNode.name,
+        request,
+      })
+
+      // 保存成功後に isDirty をリセット
+      takeSnapshot()
+    } catch (err) {
+      console.error('[handleUpdateRequest] Error:', err)
+    }
   }
 
   async function handleSaveSubmit(name, collectionId, parentId) {
@@ -211,6 +336,8 @@
         showSaveModal = false
         // コレクションを再読み込み
         await collectionStore.loadCollection(collectionId)
+        // 保存成功後にスナップショットを更新して isDirty をリセット
+        takeSnapshot()
       }
     } catch (err) {
       console.error('[handleSaveSubmit] Error:', err)
@@ -375,7 +502,11 @@
     <!-- タブコンテンツ -->
     <div class="sidebar-tab-content">
       {#if sidebarTab === 'collections'}
-        <CollectionSidebar onSelectNode={handleSelectNode} />
+        <CollectionSidebar 
+          onSelectNode={handleSelectNode}
+          selectedNodeId={selectedNode?.id}
+          onNewRequest={handleNewRequest}
+        />
       {:else if sidebarTab === 'history'}
         <HistorySection 
           onViewAllHistory={handleViewAllHistory}
@@ -390,6 +521,29 @@
       <h1>API Client</h1>
     </header>
 
+    <!-- ブレッドクラム + 未保存インジケーター（常に表示してレイアウト固定） -->
+    <div class="breadcrumb-bar">
+      <div class="breadcrumb">
+        {#if breadcrumb.length > 0}
+          {#each breadcrumb as crumb, i}
+            {#if i > 0}
+              <span class="breadcrumb-sep">/</span>
+            {/if}
+            <span class="breadcrumb-item crumb-{crumb.type}">{crumb.label}</span>
+          {/each}
+          <!-- 選択解除ボタン -->
+          <button class="clear-btn" on:click={handleNew} title="選択を解除して新規リクエスト">
+            ×
+          </button>
+        {:else}
+          <span class="breadcrumb-item crumb-new">New Request</span>
+        {/if}
+      </div>
+      {#if isDirty}
+        <span class="dirty-badge" title="未保存の変更があります">● 未保存</span>
+      {/if}
+    </div>
+
     <section class="request-section">
       <RequestEditor
         bind:method
@@ -402,6 +556,7 @@
         {loading}
         onSend={sendRequest}
         onSave={handleSave}
+        onNew={handleNew}
       />
     </section>
 
@@ -415,10 +570,11 @@
 
 <SaveRequestModal
   isOpen={showSaveModal}
-  onClose={() => showSaveModal = false}
+  onClose={() => { showSaveModal = false; saveModalInitialCollectionId = null }}
   onSubmit={handleSaveSubmit}
   {collections}
   currentCollection={null}
+  initialCollectionId={saveModalInitialCollectionId}
 />
 
 <EnvironmentModal
@@ -458,7 +614,7 @@
   }
 
   .sidebar-container {
-    width: 280px;
+    width: 320px;
     height: 100vh;
     background: var(--color-surface);
     border-right: 1px solid var(--color-border);
@@ -475,11 +631,11 @@
 
   .sidebar-tab {
     flex: 1;
-    padding: 0.625rem 1rem;
+    padding: 0.75rem 1rem;
     border: none;
     background: none;
     color: var(--color-text-muted);
-    font-size: 0.8125rem;
+    font-size: 0.9rem;
     font-weight: 500;
     font-family: inherit;
     cursor: pointer;
@@ -532,5 +688,83 @@
 
   .response {
     margin-bottom: 1rem;
+  }
+
+  .breadcrumb-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.625rem;
+    padding: 0 0.25rem;
+    min-height: 24px;
+  }
+
+  .breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  .breadcrumb-sep {
+    color: var(--color-text-dim);
+    font-size: 0.8rem;
+    user-select: none;
+  }
+
+  .breadcrumb-item {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--color-text-muted);
+  }
+
+  .crumb-collection {
+    color: var(--color-text-muted);
+  }
+
+  .crumb-folder {
+    color: #f59e0b;
+    opacity: 0.9;
+  }
+
+  .crumb-request {
+    color: var(--color-text);
+    font-weight: 600;
+  }
+
+  .crumb-new {
+    color: var(--color-text-dim);
+    font-style: italic;
+  }
+
+  .clear-btn {
+    background: none;
+    border: none;
+    color: var(--color-text-dim);
+    font-size: 0.875rem;
+    cursor: pointer;
+    padding: 0 4px;
+    line-height: 1;
+    border-radius: 3px;
+    transition: color 0.15s, background 0.15s;
+    font-family: inherit;
+  }
+
+  .clear-btn:hover {
+    color: var(--color-text);
+    background: var(--color-surface-3);
+  }
+
+  .dirty-badge {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #f59e0b;
+    letter-spacing: 0.02em;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
   }
 </style>

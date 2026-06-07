@@ -20,6 +20,7 @@
     border-radius: 4px;
     cursor: pointer;
     font-weight: 500;
+    font-family: inherit;
     transition: all 0.2s;
   }
 
@@ -30,16 +31,16 @@
 
   .btn-small {
     padding: 4px 12px;
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .btn-medium {
-    padding: 8px 16px;
-    font-size: 14px;
+    padding: 8px 18px;
+    font-size: 15px;
   }
 
   .btn-large {
-    padding: 12px 24px;
+    padding: 12px 26px;
     font-size: 16px;
   }
 

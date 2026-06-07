@@ -58,16 +58,33 @@ func (c *RequestCommands) SendRequest(ctx context.Context, input SendRequestInpu
 	var engineInput service.SendRequestInput
 	
 	if input.CollectionID == "" && input.NodeID == "" {
-		// クイックリクエスト: 空の ResolveContext を使用
+		// クイックリクエスト: アクティブ環境変数のみ解決して使用
+		resolveCtx := service.ResolveContext{
+			EnvironmentVars: make(map[string]string),
+			CollectionVars:  make(map[string]string),
+			FolderVars:      []map[string]string{},
+			RequestVars:     make(map[string]string),
+			RuntimeVars:     make(map[string]string),
+		}
+
+		// アクティブな環境変数を取得
+		activeEnv, envErr := c.environmentRepo.GetActiveEnvironment(ctx)
+		if envErr == nil && activeEnv != nil {
+			for _, v := range activeEnv.Variables {
+				if !v.IsSecret {
+					resolveCtx.EnvironmentVars[v.Key] = v.Value
+				} else {
+					secretValue, secretErr := c.secretRepo.GetSecret(ctx, activeEnv.ID, v.Key)
+					if secretErr == nil {
+						resolveCtx.EnvironmentVars[v.Key] = secretValue
+					}
+				}
+			}
+		}
+
 		engineInput = service.SendRequestInput{
-			Request: input.Request,
-			ResolveCtx: service.ResolveContext{
-				EnvironmentVars: make(map[string]string),
-				CollectionVars:  make(map[string]string),
-				FolderVars:      []map[string]string{},
-				RequestVars:     make(map[string]string),
-				RuntimeVars:     make(map[string]string),
-			},
+			Request:           input.Request,
+			ResolveCtx:        resolveCtx,
 			CollectionTimeout: 0,
 			FolderTimeouts:    []int{},
 		}

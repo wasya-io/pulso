@@ -58,6 +58,14 @@ export async function deleteNode(collectionID, nodeID) {
 }
 
 /**
+ * リクエストを上書き更新する
+ * @param {object} input - { collectionId, nodeId, name, request }
+ */
+export async function updateRequest(input) {
+  return handleError(() => collectionHandler.UpdateRequest(input));
+}
+
+/**
  * ノードを移動する
  * @param {string} collectionID - コレクション ID
  * @param {string} nodeID - ノード ID

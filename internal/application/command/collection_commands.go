@@ -306,6 +306,43 @@ func (c *CollectionCommands) DeleteNode(ctx context.Context, input DeleteNodeInp
 	return DeleteNodeOutput{Success: true}
 }
 
+// UpdateRequestInput は UpdateRequest の入力パラメータ
+type UpdateRequestInput struct {
+	CollectionID string         `json:"collectionId"`
+	NodeID       string         `json:"nodeId"`
+	Name         string         `json:"name"`
+	Request      *model.Request `json:"request"`
+}
+
+// UpdateRequestOutput は UpdateRequest の出力
+type UpdateRequestOutput struct {
+	Success bool            `json:"success"`
+	Error   *model.AppError `json:"error,omitempty"`
+}
+
+// UpdateRequest は既存のリクエストノードを上書き更新する
+func (c *CollectionCommands) UpdateRequest(ctx context.Context, input UpdateRequestInput) UpdateRequestOutput {
+	collection, err := c.queryRepo.FindByID(ctx, input.CollectionID)
+	if err != nil {
+		return UpdateRequestOutput{
+			Error: model.NewAppError(model.ErrNodeNotFound, "collection not found",
+				map[string]string{"collectionId": input.CollectionID}),
+		}
+	}
+
+	if updateErr := collection.UpdateRequest(input.NodeID, input.Name, input.Request); updateErr != nil {
+		return UpdateRequestOutput{Error: updateErr}
+	}
+
+	if saveErr := c.collectionRepo.Save(ctx, collection); saveErr != nil {
+		return UpdateRequestOutput{
+			Error: model.NewAppError(model.ErrFileWrite, "failed to save collection", saveErr),
+		}
+	}
+
+	return UpdateRequestOutput{Success: true}
+}
+
 // SaveRequestInput は SaveRequest の入力パラメータ
 type SaveRequestInput struct {
 	CollectionID string          `json:"collectionId"`

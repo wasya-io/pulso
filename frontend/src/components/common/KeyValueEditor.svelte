@@ -4,6 +4,8 @@
    * Headers, Query Params, Environment Variables などで共通化
    */
 
+  import EnvVarInput from './EnvVarInput.svelte';
+
   export let items = [];
   export let showEnabled = true;
   export let showSecret = false;
@@ -113,13 +115,12 @@
             />
           </td>
           <td class="col-value">
-            <input
-              type={item.isSecret && showSecret ? 'password' : 'text'}
+            <EnvVarInput
               value={item.value}
+              type={item.isSecret && showSecret ? 'password' : 'text'}
               disabled={loading}
-              on:input={(e) => handleChange(index, 'value', e.target.value)}
               placeholder="Value"
-              class="input"
+              on:change={(e) => handleChange(index, 'value', e.detail)}
             />
           </td>
           {#if showSecret}

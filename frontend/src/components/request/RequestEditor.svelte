@@ -7,6 +7,8 @@
   import AuthTab from './AuthTab.svelte';
   import SettingsTab from './SettingsTab.svelte';
   import Button from '../common/Button.svelte';
+  import JsonEditor from '../common/JsonEditor.svelte';
+  import EnvVarInput from '../common/EnvVarInput.svelte';
 
   export let method = 'GET';
   export let url = '';
@@ -16,8 +18,11 @@
   export let auth = { type: 'none', token: '', username: '', password: '' };
   export let onSend = () => {};
   export let onSave = () => {};
+  export let onNew = () => {};
   export let loading = false;
   export let timeoutMs = 0; // 0 = use default
+
+  $: disabled = loading;
 
   const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
   let activeTab = 'body';
@@ -83,15 +88,17 @@
         <option value={m}>{m}</option>
       {/each}
     </select>
-    <input
-      bind:value={url}
-      on:input={handleUrlChange}
-      class="url-input"
+    <EnvVarInput
+      value={url}
       placeholder="Enter request URL"
-      type="text"
-      disabled={loading}
-      on:keydown={(e) => e.key === 'Enter' && !loading && handleSend()}
+      {disabled}
+      inputClass="url-input"
+      onKeydown={(e) => e.key === 'Enter' && !loading && handleSend()}
+      on:change={(e) => { url = e.detail; handleUrlChange({ target: { value: e.detail } }); }}
     />
+    <Button variant="secondary" size="medium" on:click={() => onNew()} disabled={loading}>
+      New
+    </Button>
     <Button variant="secondary" size="medium" on:click={handleSave} disabled={loading}>
       Save
     </Button>
@@ -172,18 +179,11 @@
     
     {#if activeTab === 'body'}
       <div class="body-tab">
-        <div class="tab-header">
-          <h3>Request Body</h3>
-          <p class="description">リクエストボディを入力します（JSON形式）</p>
-        </div>
-        <textarea
+        <JsonEditor
           bind:value={requestBody}
-          on:input={handleBodyChange}
-          placeholder={'{"key": "value"}'}
-          rows="10"
-          class="body-textarea"
-          disabled={loading}
-        ></textarea>
+          {disabled}
+          on:change={(e) => handleBodyChange({ target: { value: e.detail } })}
+        />
       </div>
     {:else if activeTab === 'headers'}
       <HeadersTab
@@ -226,19 +226,49 @@
     gap: 0.5rem;
     padding: 1rem;
     border-bottom: 1px solid #3a3a3a;
+    align-items: center;
+  }
+
+  /* EnvVarInput の wrapper が flex:1 を取れるように */
+  :global(.request-bar .env-input-wrapper) {
+    flex: 1;
+  }
+
+  /* EnvVarInput 内部の input に url スタイルを適用 */
+  :global(.request-bar .url-input) {
+    width: 100%;
+    padding: 0.5rem 0.875rem;
+    border: 1px solid var(--color-border, #3a3a3a);
+    border-radius: 6px;
+    background: var(--color-surface-2, #2a2a2a);
+    color: var(--color-text, #e0e0e0);
+    font-size: 0.9rem;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s;
+    box-sizing: border-box;
+  }
+
+  :global(.request-bar .url-input:focus) {
+    border-color: var(--color-accent, #6366f1);
+  }
+
+  /* URL 欄に環境変数が含まれるときのハイライト */
+  :global(.request-bar .url-input.has-env-var) {
+    border-color: rgba(245, 158, 11, 0.6);
   }
 
   .method-select {
-    padding: 0.5rem 0.75rem;
+    padding: 0.5rem 0.875rem;
     border: 1px solid var(--color-border, #3a3a3a);
     border-radius: 6px;
     background: var(--color-surface-2, #2a2a2a);
     font-weight: 700;
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     font-family: inherit;
     cursor: pointer;
     letter-spacing: 0.04em;
-    min-width: 80px;
+    min-width: 88px;
     appearance: none;
     -webkit-appearance: none;
     text-align: center;
@@ -255,12 +285,12 @@
 
   .url-input {
     flex: 1;
-    padding: 0.5rem 0.75rem;
+    padding: 0.5rem 0.875rem;
     border: 1px solid var(--color-border, #3a3a3a);
     border-radius: 6px;
     background: var(--color-surface-2, #2a2a2a);
     color: var(--color-text, #e0e0e0);
-    font-size: 0.875rem;
+    font-size: 0.9rem;
     font-family: inherit;
     outline: none;
     transition: border-color 0.15s;
@@ -271,13 +301,13 @@
   }
 
   .send-btn {
-    padding: 0.5rem 1.25rem;
+    padding: 0.5rem 1.375rem;
     border: none;
     border-radius: 6px;
     background: var(--color-accent, #6366f1);
     color: white;
     font-weight: 600;
-    font-size: 0.8125rem;
+    font-size: 0.9rem;
     font-family: inherit;
     cursor: pointer;
     transition: background 0.15s;
@@ -321,7 +351,7 @@
     border: none;
     background: none;
     color: #999;
-    font-size: 0.875rem;
+    font-size: 0.9rem;
     font-weight: 500;
     cursor: pointer;
     border-bottom: 2px solid transparent;
@@ -329,6 +359,7 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    font-family: inherit;
   }
 
   .tab:hover:not(:disabled) {
@@ -404,41 +435,6 @@
     display: flex;
     flex-direction: column;
     height: 100%;
-  }
-
-  .tab-header {
-    padding: 1rem;
-    border-bottom: 1px solid #3a3a3a;
-  }
-
-  .tab-header h3 {
-    margin: 0 0 0.5rem 0;
-    font-size: 1rem;
-    font-weight: 600;
-    color: #e0e0e0;
-  }
-
-  .tab-header .description {
-    margin: 0;
-    font-size: 0.875rem;
-    color: #999;
-  }
-
-  .body-textarea {
-    flex: 1;
-    width: 100%;
-    padding: 1rem;
-    border: none;
-    background: #1e1e1e;
-    color: #e0e0e0;
-    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
-    font-size: 0.875rem;
-    resize: none;
-    outline: none;
-    box-sizing: border-box;
-  }
-
-  .body-textarea::placeholder {
-    color: #666;
+    overflow: hidden;
   }
 </style>

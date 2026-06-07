@@ -11,6 +11,7 @@ import * as collectionAPI from '../../api/collection';
 const initialState = {
   collections: [],
   currentCollection: null,
+  selectedCollectionId: null,  // アクティブなコレクションID（青線の状態管理）
   selectedNodeId: null,
   loading: false,
   error: null,
@@ -53,8 +54,9 @@ function createCollectionStore() {
     /**
      * コレクションを読み込む
      * @param {string} collectionID - コレクション ID
+     * @param {boolean} [select=false] - trueのときselectedCollectionIdも更新する
      */
-    async loadCollection(collectionID) {
+    async loadCollection(collectionID, select = false) {
       update(state => ({ ...state, loading: true, error: null }));
       try {
         const result = await collectionAPI.getCollection(collectionID);
@@ -66,6 +68,8 @@ function createCollectionStore() {
         update(state => ({
           ...state,
           currentCollection: collection,
+          // select=true のときのみ selectedCollectionId を更新
+          ...(select ? { selectedCollectionId: collection?.id ?? state.selectedCollectionId } : {}),
           loading: false,
         }));
       } catch (error) {
@@ -111,6 +115,22 @@ function createCollectionStore() {
           loading: false,
           error: error.message,
         }));
+        throw error;
+      }
+    },
+
+    /**
+     * リクエストを上書き更新する
+     * @param {object} input - { collectionId, nodeId, name, request }
+     */
+    async updateRequest(input) {
+      update(state => ({ ...state, loading: true, error: null }));
+      try {
+        await collectionAPI.updateRequest(input);
+        await this.loadCollection(input.collectionId);
+      } catch (error) {
+        console.error('[collectionStore] updateRequest error:', error);
+        update(state => ({ ...state, loading: false, error: error.message }));
         throw error;
       }
     },
@@ -248,7 +268,7 @@ function createCollectionStore() {
      * 現在のコレクションをクリアする（ツリーを折りたたむ）
      */
     clearCurrentCollection() {
-      update(state => ({ ...state, currentCollection: null }));
+      update(state => ({ ...state, currentCollection: null, selectedCollectionId: null }));
     },
 
     /**
