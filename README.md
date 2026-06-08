@@ -1,10 +1,13 @@
-# API Client
+# Pulso
 
 macOS ネイティブ API クライアントアプリケーション
 
 ## 概要
 
-Wails + Go + Svelte で構築された、軽量でクラウド不要の API クライアント。チーム開発での利用を想定し、コレクションやリクエスト定義は JSON 形式で git 管理可能。
+Pulso は Wails + Go + Svelte で構築された、軽量でクラウド不要の API クライアント。
+スペイン語で「鼓動（Pulso）」を意味し、リクエストを送り続けるツールとして名付けた。
+
+チーム開発での利用を想定しており、コレクションやリクエスト定義は JSON 形式で git 管理可能。
 
 ## 技術スタック
 
@@ -122,23 +125,6 @@ go test ./internal/domain/service/... -v
 - [x] アプリケーション層・プレゼンテーション層の実装
 - [x] フロントエンドの基礎実装（API層、Store層、基本UI）
 - [ ] Wails dev/build での動作確認
-
-## Wails開発の次のステップ
-
-1. Wails CLI をインストール:
-   ```bash
-   go install github.com/wailsapp/wails/v2/cmd/wails@latest
-   ```
-
-2. フロントエンドの依存関係をインストール:
-   ```bash
-   cd frontend && npm install
-   ```
-
-3. 開発サーバーを起動:
-   ```bash
-   wails dev
-   ```
 
 ## ライセンス
 
