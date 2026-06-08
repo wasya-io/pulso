@@ -37,7 +37,7 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 - [x] 27. RunnerProgressModal を実装する
 - [x] 28. RunnerResultModal を実装する
 - [x] 29. ノードの移動機能を実装する（ドラッグ&ドロップ）
-- [ ] 30. Tests タブを実装する
+- [x] 30. Tests タブを実装する
 - [ ] 31. Pre-request タブを実装する
 - [ ] 32. Extractions タブを実装する
 - [ ] 33. curl コマンド生成機能を実装する
@@ -615,21 +615,25 @@ API Client のフロントエンド UI を完全に実装する。実装は5つ�
 
 ---
 
-#### Task 26: Tests タブを実装する
+#### Task 26: Tests タブを実装する（完了 ✅）
 
-**Status**: Not Started
+**Status**: Completed
 
 **Description**: 
 - リクエストエディタに Tests タブを追加
 - アサーション定義（ステータスコード、ヘッダー、JSONPath）
-- テスト実行結果の表示（Task 12 で実装済み）
+- ターゲット: `status` / `header` / `jsonpath`
+- 演算子: `eq` / `neq` / `gt` / `gte` / `lt` / `lte`
+- 2行構成UI: 1行目にターゲット/expression/演算子/期待値、2行目にコメント（任意）
+- `Assertion.name` フィールドをコメント用途として使用
+- テスト数バッジをタブに表示
+- `tests` を sendRequest / handleUpdateRequest / handleSaveSubmit に連携
+- テスト実行結果の表示は ResponseViewer の Tests タブ（Task 12 で実装済み）
 
 **Files**:
-- `frontend/src/components/request/TestsTab.svelte`
-
-**Dependencies**: Task 10
-
-**Priority**: Low
+- `frontend/src/components/request/TestsTab.svelte`（新規）
+- `frontend/src/components/request/RequestEditor.svelte`
+- `frontend/src/App.svelte`
 
 ---
 

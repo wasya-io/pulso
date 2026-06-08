@@ -6,6 +6,7 @@
   import QueryTab from './QueryTab.svelte';
   import AuthTab from './AuthTab.svelte';
   import SettingsTab from './SettingsTab.svelte';
+  import TestsTab from './TestsTab.svelte';
   import Button from '../common/Button.svelte';
   import JsonEditor from '../common/JsonEditor.svelte';
   import EnvVarInput from '../common/EnvVarInput.svelte';
@@ -16,6 +17,7 @@
   export let headers = [];
   export let queryParams = [];
   export let auth = { type: 'none', token: '', username: '', password: '' };
+  export let tests = [];
   export let onSend = () => {};
   export let onSave = () => {};
   export let onNew = () => {};
@@ -49,6 +51,10 @@
 
   function handleAuthChange(updatedAuth) {
     auth = updatedAuth;
+  }
+
+  function handleTestsChange(updatedTests) {
+    tests = updatedTests;
   }
 
   function handleTimeoutChange(timeout) {
@@ -166,6 +172,17 @@
         <span class="badge">●</span>
       {/if}
     </button>
+    <button
+      class="tab"
+      class:active={activeTab === 'tests'}
+      disabled={loading}
+      on:click={() => setActiveTab('tests')}
+    >
+      Tests
+      {#if tests.length > 0}
+        <span class="badge">{tests.length}</span>
+      {/if}
+    </button>
   </div>
 
   <!-- タブコンテンツ -->
@@ -208,6 +225,12 @@
         {timeoutMs}
         {loading}
         onChange={handleTimeoutChange}
+      />
+    {:else if activeTab === 'tests'}
+      <TestsTab
+        {tests}
+        {loading}
+        onChange={handleTestsChange}
       />
     {/if}
   </div>

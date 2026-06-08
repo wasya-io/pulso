@@ -20,6 +20,7 @@
   let headers = []
   let queryParams = []
   let auth = { type: 'none', token: '', username: '', password: '' }
+  let tests = []
   let timeoutMs = 0 // 0 = use default
   let response = null
   let testResult = null
@@ -41,14 +42,14 @@
   let isDirty = false
 
   function takeSnapshot() {
-    savedSnapshot = JSON.stringify({ method, url, requestBody, headers, queryParams, auth, timeoutMs })
+    savedSnapshot = JSON.stringify({ method, url, requestBody, headers, queryParams, auth, tests, timeoutMs })
     isDirty = false
   }
 
   // method/url/body など編集されたら isDirty を立てる
   // （$: による再計算ではなく、各バインド変数の変化を個別に追跡）
   $: if (savedSnapshot !== null) {
-    const current = JSON.stringify({ method, url, requestBody, headers, queryParams, auth, timeoutMs })
+    const current = JSON.stringify({ method, url, requestBody, headers, queryParams, auth, tests, timeoutMs })
     isDirty = current !== savedSnapshot
   }
 
@@ -139,7 +140,15 @@
         Auth: authConfig,
         PreRequests: [],
         Extractions: [],
-        Tests: [],
+        Tests: tests
+          .filter(t => t.expected.trim() !== '')
+          .map(t => ({
+            name:       t.name || '',
+            target:     t.target,
+            expression: t.expression || '',
+            operator:   t.operator,
+            expected:   t.expected,
+          })),
         Variables: [],
         TimeoutMs: timeoutMs
       }
@@ -198,6 +207,13 @@
       queryParams = (node.request.queryParams || []).map(q => ({ key: q.key, value: q.value, enabled: q.enabled ?? true }))
       auth = node.request.auth || { type: 'none', token: '', username: '', password: '' }
       timeoutMs = node.request.timeoutMs || 0
+      tests = (node.request.tests || []).map(t => ({
+        name:       t.name || '',
+        target:     t.target || 'status',
+        expression: t.expression || '',
+        operator:   t.operator || 'eq',
+        expected:   t.expected || '',
+      }))
       // 選択直後にスナップショットを取る（未保存判定の基準）
       takeSnapshot()
     }
@@ -222,6 +238,7 @@
     headers = []
     queryParams = []
     auth = { type: 'none', token: '', username: '', password: '' }
+    tests = []
     timeoutMs = 0
     response = null
     testResult = null
@@ -256,7 +273,15 @@
         auth: authConfig,
         preRequests: [],
         extractions: [],
-        tests: [],
+        tests: tests
+          .filter(t => t.expected.trim() !== '')
+          .map(t => ({
+            name:       t.name || '',
+            target:     t.target,
+            expression: t.expression || '',
+            operator:   t.operator,
+            expected:   t.expected,
+          })),
         variables: [],
         timeoutMs,
       }
@@ -315,7 +340,15 @@
         Auth: authConfig,
         PreRequests: [],
         Extractions: [],
-        Tests: [],
+        Tests: tests
+          .filter(t => t.expected.trim() !== '')
+          .map(t => ({
+            name:       t.name || '',
+            target:     t.target,
+            expression: t.expression || '',
+            operator:   t.operator,
+            expected:   t.expected,
+          })),
         Variables: [],
         TimeoutMs: timeoutMs
       }
@@ -552,6 +585,7 @@
         bind:headers
         bind:queryParams
         bind:auth
+        bind:tests
         bind:timeoutMs
         {loading}
         onSend={sendRequest}
